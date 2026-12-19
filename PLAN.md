@@ -42,6 +42,7 @@ One record drives every screen, saved to `localStorage` under `routeai.trip` and
   "interests": { "nature": 4, "food": 5 },
   "budgetPerPersonPerDay": 250,
   "diet": "halal",
+  "muslimFriendly": true,
   "specialRequests": "",
   "model": "openai/gpt-oss-120b",
   "result": {
@@ -49,20 +50,23 @@ One record drives every screen, saved to `localStorage` under `routeai.trip` and
     "totalDistanceKm": 0, "estimatedBudgetTotal": 0,
     "days": [
       { "dayNumber": 1, "dayTitle": "",
-        "stops": [ { "name": "", "type": "attraction|meal|rest|transport|hotel", "emoji": "", "colorGradient": "", "startTime": "", "durationHours": 0, "driveFromPrev": "", "address": "", "description": "", "entryFee": "", "rating": 0, "tags": [], "accessibilityNote": "", "tip": "" } ] }
+        "stops": [ { "name": "", "type": "attraction|meal|rest|transport|hotel|prayer", "emoji": "", "colorGradient": "", "startTime": "", "durationHours": 0, "driveFromPrev": "", "address": "", "description": "", "entryFee": "", "rating": 0, "tags": [], "accessibilityNote": "", "nearestMosque": "", "tip": "" } ] }
     ]
   }
 }
 ```
 
 Rules that come with the shape:
+- `muslimFriendly` (default true) selects the traveller-identity mode from the wizard's Step 4 toggle: Muslim traveller or Non-Muslim traveller. When it is true, B's prompt requires halal-certified restaurants only, Subuh-to-Isyak prayer slots as stops of type `prayer`, the nearest mosque or surau per stop in `nearestMosque`, Islamic heritage highlights and no alcohol-serving venues. When false, the prompt uses the full dining and entertainment range.
+- Switching the toggle to Muslim sets `diet` to `halal` if it was "none"; switching to Non-Muslim resets it to "none" if it was still `halal`.
+- A stop of type `prayer` renders with its own timeline dot colour and an emoji plus label, never colour alone.
 - `result` is only written by the AI owner's parser, after validation. Screens read it; nothing mutates it except explicit user edits.
 - `googleMapsUrl` is never taken from the model. Links are built from the stop name and city: `https://www.google.com/maps/search/?api=1&query=` + encodeURIComponent(name + ', ' + city).
 - Hotel provider links are built from city + dates + traveller count at click time, not stored.
 - Weather reads as "Typical weather for these dates", never "live".
 
 ## Screens
-1. **Plan Trip** — settings banner (API key, model dropdown, Save, Saved status, model badge) and the 5-step wizard: Travellers, Destination, Schedule, Preferences, Review and generate.
+1. **Plan Trip** — settings banner (API key, model dropdown, Save, Saved status, model badge) and the 5-step wizard: Travellers, Destination, Schedule, Preferences (including the traveller-identity toggle and prayer/halal context for Muslim mode), Review and generate.
 2. **Roadmap** — trip banner (title, dates, travellers, transport, city, Share, Edit Inputs, Book hotel), weather banner, stat cards (stops, days, distance, budget, model), day tabs, vertical timeline with numbered dots, colour blocks, connectors between stops, and per-stop card content.
 3. **Floating chatbox** — bottom-right assistant with quick-suggestion chips and a typing indicator.
 
@@ -83,7 +87,7 @@ Judges open the demo link on a phone, so every region ships against these rules 
 
 | Member | Slice | Owns |
 |---|---|---|
-| A — Skeleton and wizard | Screens' shell: sticky nav, Plan Trip page, settings banner, all 5 wizard steps, the trip object and its localStorage/hash read/write | `index.html` regions: `/* @owner A: shell */`, `/* @owner A: wizard */` |
+| A — Skeleton and wizard | Screens' shell: sticky nav, Plan Trip page, settings banner, all 5 wizard steps including the traveller-identity (Muslim / Non-Muslim) toggle and its diet auto-switching, the trip object and its localStorage/hash read/write | `index.html` regions: `/* @owner A: shell */`, `/* @owner A: wizard */` |
 | B — AI | Prompt builder for the itinerary (city, days, travellers, transport, themes, pace, budget, diet, special requests, senior/kid flags, real-places-only, JSON-only), fetch call, defensive parse (strip fences, substring first `{` to last `}`, defaults for missing stop fields, `max_tokens` 6000, trip capped at 7 days), error card, sample itinerary replay, model table above | Region `/* @owner B: ai */` |
 | C — Roadmap | Timeline UI, day tabs, stat cards, connectors, edit mode (edit/delete/move modal), share modal, add-a-stop modal, URL-hash share | Region `/* @owner C: roadmap */` |
 | D — Chat, hotel, polish | Chatbox with system prompt "You are a Malaysia travel assistant", short-answer limit, trip context, typing indicator; hotel picker in the destination step plus provider deep links (Agoda, Trip.com, Booking.com — verify each URL's parameters against the live site before wiring); phone-width QA pass over all three screens; the 2-minute pitch script | Regions `/* @owner D: chat */`, `/* @owner D: hotel */` |

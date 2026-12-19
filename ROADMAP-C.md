@@ -19,7 +19,7 @@ Everything below reads only the shared trip object via `getTrip()` and the state
 ## Rendering rules
 
 - Stop card shows: numbered dot, colour block with emoji and start time, name, tags, duration, rating, entry fee, accessibility note, tip, description, address as a clickable map link.
-- Meal stops get a distinct dot colour, and the type is also readable from its emoji and label, never from colour alone.
+- Meal stops get a distinct dot colour, and the type is also readable from its emoji and label, never from colour alone. Prayer stops (type `prayer`, present when `trip.muslimFriendly` is true) get their own dot colour, the 🕌 emoji, and a `nearestMosque` note rendered as "🕌 Nearest mosque/surau: …" on every stop that carries one.
 - Google Maps links are always built in code as `https://www.google.com/maps/search/?api=1&query=` + encodeURIComponent(stop.name + ', ' + trip.city). Never render a model-supplied URL.
 - Every piece of AI text goes in via `textContent` or created elements, never `innerHTML` with model strings.
 - Missing fields render as defaults (for example "Free" when entryFee is empty), never as `undefined` on screen.
@@ -32,6 +32,7 @@ Everything below reads only the shared trip object via `getTrip()` and the state
 | One day | Day tabs still render as a single tab; no broken layout |
 | Day with zero stops | Show that day's title with an "Add a stop" affordance |
 | Stops with missing optional fields | Defaults as above; no console errors |
+| Stops of type `prayer` (Muslim-friendly mode) | Render with their own dot colour, a 🕌 emoji and label, and the `nearestMosque` note where present |
 | Hash link opened cold | Roadmap renders directly from the hash, Plan page skipped |
 | Stop with very long name/description | Wraps; no horizontal scroll at 320px |
 
@@ -71,6 +72,7 @@ Proof, not assumption: open these screens on a real phone (or 375px device mode)
 9. Print preview: one continuous document, nav and chatbox hidden, no clipped stop cards.
 10. Open every map link on the sample itinerary: each resolves to a Google Maps search for that stop in the trip city.
 11. Break the sample deliberately (empty `result`, empty `days`, empty `stops[]`): each time the page shows the empty state, not a crash.
+11b. Load the sample in Muslim-friendly mode: the day-1 prayer stop renders with its distinct dot and the nearest-mosque note appears on the stops that carry it.
 12. Run the viewport sweep at 320, 375 and 768px: layout holds, stat cards wrap correctly, day tabs scroll-snap with the active day visible, and the banner buttons never shrink below 44px.
 13. Confirm the modals on a phone-width viewport: each opens as a full-screen sheet, closes by X and by the back gesture, and keeps focus inside while open.
 
