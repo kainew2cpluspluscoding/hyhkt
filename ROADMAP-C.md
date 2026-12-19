@@ -44,14 +44,19 @@ Everything below reads only the shared trip object via `getTrip()` and the state
 
 ## Accessibility and mobile (check each one on a real 375px viewport)
 
-- [ ] No horizontal scroll at 320px.
-- [ ] Tap targets about 44px, including day tabs, connector labels and modal buttons.
-- [ ] Day tabs reachable and operable with arrow keys; each has an accessible name ("Day 1 – title").
-- [ ] Edit/delete/move buttons have visible labels or aria-labels; move-up on the first stop and move-down on the last stop are disabled, not hidden surprises.
-- [ ] Modals trap focus while open, close on Escape, and return focus to the button that opened them.
-- [ ] Focus is visible on every interactive element.
-- [ ] Stop type is readable without colour (emoji + label).
-- [ ] Body text at least 16px; contrast strong on gradient colour blocks.
+Proof, not assumption: open these screens on a real phone (or 375px device mode) before merging this slice — phone-first is a shared acceptance rule in PLAN.md, not a polish pass at the end.
+
+- No horizontal scroll at 320px.
+- Tap targets about 44px, including day tabs, connector labels and modal buttons.
+- Below 768px everything is single column; the timeline stays one column and stat cards wrap 2-up, then 1-up, without clipped numbers.
+- Day tabs become a horizontally scrollable row below 768px, with scroll-snap and the active day's tab brought into view on switch; they remain reachable and operable with arrow keys, each with an accessible name ("Day 1 – title").
+- Trip banner buttons (Share, Edit Inputs, Book hotel) wrap or stack on small widths instead of overflowing or shrinking below 44px.
+- Edit/delete/move buttons have visible labels or aria-labels; move-up on the first stop and move-down on the last stop are disabled, not hidden surprises.
+- Modals (edit stop, add stop, share) turn into full-screen bottom sheets below 640px, closable with a visible X and the back gesture; focus trap and Escape still work.
+- Respect the reduced-motion setting for any timeline or modal animation.
+- Stop type is readable without colour (emoji + label).
+- Body text at least 16px; contrast strong on gradient colour blocks.
+- The sticky nav collapses to its compact bar with safe-area insets (`env(safe-area-inset-*)`), and the timeline's last card clears the floating chatbox launcher, which stays above safe-area insets on notched phones.
 
 ## Acceptance double-check (run each as stated, pass or fail)
 
@@ -66,7 +71,8 @@ Everything below reads only the shared trip object via `getTrip()` and the state
 9. Print preview: one continuous document, nav and chatbox hidden, no clipped stop cards.
 10. Open every map link on the sample itinerary: each resolves to a Google Maps search for that stop in the trip city.
 11. Break the sample deliberately (empty `result`, empty `days`, empty `stops[]`): each time the page shows the empty state, not a crash.
-12. Run the viewport sweep at 320, 375 and 768px: layout holds.
+12. Run the viewport sweep at 320, 375 and 768px: layout holds, stat cards wrap correctly, day tabs scroll-snap with the active day visible, and the banner buttons never shrink below 44px.
+13. Confirm the modals on a phone-width viewport: each opens as a full-screen sheet, closes by X and by the back gesture, and keeps focus inside while open.
 
 ## Out of scope for C
 
