@@ -62,7 +62,15 @@ textarea{min-height:80px}
 #plan-page .steps > section{display:none}
 #plan-page .steps > section.on{display:block}
 #roadmap-page{display:none} #roadmap-page.on{display:block}
-@media (max-width:768px){ .row > *{flex:1 1 100%} h1{font-size:21px} }
+.idcard{display:flex;flex-direction:column;gap:6px;text-align:start;width:100%;border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;min-height:44px;cursor:pointer;margin:6px 0}
+.idcard[aria-checked="true"]{border-color:var(--ok);box-shadow:0 0 0 2px #a7f3d0}
+.idcard.selected-green{border-color:var(--ok);background:#f0fdf4}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px}
+.pill{background:#ecfdf5;color:var(--ok);border-radius:999px;padding:4px 10px;font-size:13px}
+.idinfo{display:none;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:12px;padding:10px;margin:8px 0;font-size:14px}
+.idinfo.show{display:block}
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+@media (max-width:768px){ .row > *{flex:1 1 100%} h1{font-size:21px} .idcard{width:100%} }
 
 /* @owner C: roadmap-styles */
 .banner h1{margin-bottom:2px}
@@ -78,6 +86,7 @@ textarea{min-height:80px}
 .timeline li{position:relative;padding:0 0 0 34px;margin:0 0 14px}
 .timeline .dot{position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;background:var(--brand)}
 .timeline li.meal .dot{background:#f59e0b}
+.timeline li.prayer .dot{background:#0ea5e9}
 .stop{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;box-shadow:var(--shadow)}
 .stop .head{display:flex;gap:10px;align-items:flex-start}
 .stop .block{border-radius:10px;padding:6px 10px;color:#fff;background:var(--brand-2);min-width:74px;text-align:center;font-weight:600}
@@ -207,6 +216,28 @@ textarea{min-height:80px}
         <label class="field">Budget per person per day: <output id="w-budget-out">RM 250</output>
           <input type="range" id="w-budget" min="50" max="1000" step="10" value="250" style="width:100%">
         </label>
+        <div id="w-identity" role="radiogroup" aria-label="Traveller identity">
+          <h3>🕌 Traveller identity</h3>
+          <p class="muted">Your choice shapes how the AI builds your itinerary — prayer times, halal dining, mosques and Islamic heritage for Muslim travellers; broader dining and cultural variety for everyone else.</p>
+          <button class="idcard" id="toggle-muslim" type="button" role="radio" aria-checked="true">
+            <strong>🕌 Muslim traveller ☪️</strong>
+            <span class="muted">Prayer-time-aware schedule, halal-verified restaurants only, nearby mosques &amp; surau at every stop, and Islamic cultural &amp; heritage highlights.</span>
+            <span class="pillrow">
+              <span class="pill">🕌 Mosques &amp; surau</span>
+              <span class="pill">🥩 Halal-verified food</span>
+              <span class="pill">🕐 Prayer-time slots</span>
+              <span class="pill">📿 Islamic heritage</span>
+              <span class="pill">🚫 Alcohol-free stops</span>
+            </span>
+          </button>
+          <button class="idcard" id="toggle-nonmuslim" type="button" role="radio" aria-checked="false">
+            <strong>🌏 Non-Muslim traveller</strong>
+            <span class="muted">A diverse itinerary with the full range of Malaysian dining, nightlife, temples, churches, cultural sites and entertainment options.</span>
+          </button>
+          <div class="idinfo" id="muslim-info-banner" aria-live="polite">
+            <strong>☪️ Muslim-friendly mode is on.</strong> Your itinerary will include Subuh-to-Isyak prayer slots, halal-certified restaurants (JAKIM / state authority certified where possible), the nearest mosque or surau at each stop, and Islamic cultural highlights like historic mosques, Islamic arts venues and heritage trails. Alcohol-serving venues will be excluded.
+          </div>
+        </div>
         <label class="field">Dietary requirement
           <select id="w-diet">
             <option value="none">None</option><option value="halal" selected>Halal</option>
@@ -286,7 +317,7 @@ function defaultTrip(){
     travellers:{infant:0,child:0,teen:0,adult:2,senior:0},
     dates:{start:today,end:plus(1),dailyStart:"09:00",dailyEnd:"21:00"},
     transport:"public transport", pace:"balanced", themes:[], interests:{nature:3,food:4,culture:4,shopping:3,adventure:3,nightlife:2,relaxation:3,beaches:3},
-    budgetPerPersonPerDay:250, diet:"halal", specialRequests:"", model:"openai/gpt-oss-120b", result:null
+    budgetPerPersonPerDay:250, diet:"halal", muslimFriendly:true, specialRequests:"", model:"openai/gpt-oss-120b", result:null
   };
 }
 function readTripFromHash(){
@@ -363,13 +394,14 @@ function buildPrompt(trip){
       (t.senior>0 ? " Include senior-friendly pacing and accessibility notes." : "") +
       (t.child+t.infant>0 ? " Include kid-friendly stops." : ""),
     "Transport: " + trip.transport + ". Pace: " + pace + ".",
+    trip.muslimFriendly ? "Muslim travellers: build a fully Muslim-friendly itinerary. Only halal-certified restaurants (JAKIM or state authority certified where possible). Schedule Subuh, Zohor, Asar, Maghrib and Isyak prayer slots as stops of type \"prayer\". Put the nearest mosque or surau for every stop in nearestMosque. Include Islamic cultural and heritage highlights such as historic mosques, Islamic arts venues and heritage trails. Exclude any venue that serves alcohol." : "No religious dining restriction: use the full range of Malaysian dining and entertainment.",
     "Themes: " + (trip.themes.join(", ")||"none") + ".",
     "Budget: RM " + trip.budgetPerPersonPerDay + " per person per day. Dietary requirement: " + trip.diet + ".",
     trip.hotel && trip.hotel.name ? "Base the days around the hotel: " + trip.hotel.name + "." : "",
     trip.specialRequests ? "Special requests: " + trip.specialRequests + "." : "",
     "Use only real, existing places in " + trip.city + " with their real addresses.",
     "Reply with ONLY valid JSON, no markdown fences, matching exactly this shape:",
-    '{"tripTitle":"","city":"","weatherSummary":"typical weather for these dates","weatherEmoji":"","totalDistanceKm":0,"estimatedBudgetTotal":0,"days":[{"dayNumber":1,"dayTitle":"","stops":[{"name":"","type":"attraction|meal|rest|transport","emoji":"","colorGradient":"","startTime":"","durationHours":1,"driveFromPrev":"","address":"","description":"","entryFee":"","rating":4.5,"tags":[],"accessibilityNote":"","tip":""}]}]}'
+    '{"tripTitle":"","city":"","weatherSummary":"typical weather for these dates","weatherEmoji":"","totalDistanceKm":0,"estimatedBudgetTotal":0,"days":[{"dayNumber":1,"dayTitle":"","stops":[{"name":"","type":"attraction|meal|rest|transport|prayer","emoji":"","colorGradient":"","startTime":"","durationHours":1,"driveFromPrev":"","address":"","description":"","entryFee":"","rating":4.5,"tags":[],"accessibilityNote":"","nearestMosque":"","tip":""}]}]}'
   ].filter(Boolean).join("\n");
 }
 function parseModelJson(text){
@@ -379,7 +411,7 @@ function parseModelJson(text){
   s = s.slice(a, b+1);
   const data = JSON.parse(s); // throws SyntaxError with a clear cause
   if(!data || !Array.isArray(data.days) || !data.days.length) throw new Error("The AI reply had no days array.");
-  const cleanStop = (st)=>Object.assign({name:"Unnamed stop",type:"attraction",emoji:"📍",colorGradient:"",startTime:"",durationHours:1,driveFromPrev:"",address:"",description:"",entryFee:"",rating:0,tags:[],accessibilityNote:"",tip:""}, st||{});
+  const cleanStop = (st)=>Object.assign({name:"Unnamed stop",type:"attraction",emoji:"📍",colorGradient:"",startTime:"",durationHours:1,driveFromPrev:"",address:"",description:"",entryFee:"",rating:0,tags:[],accessibilityNote:"",nearestMosque:"",tip:""}, st||{});
   data.days = data.days.map((d,i)=>Object.assign({dayNumber:i+1,dayTitle:"Day "+(i+1),stops:(Array.isArray(d.stops)?d.stops:[]).map(cleanStop)},d||{}));
   return data;
 }
@@ -426,7 +458,8 @@ const SAMPLE_ITINERARY = {
     { dayNumber:1, dayTitle:"Icons and street food", stops:[
       {name:"Petronas Twin Towers",type:"attraction",emoji:"🏙️",colorGradient:"#4f46e5,#06b6d4",startTime:"09:00",durationHours:2,driveFromPrev:"",address:"Kuala Lumpur City Centre",description:"Suria KLCC mall sits at the base and the canopy walk connects the park.",entryFee:"Free outside, RM 98 observation deck",rating:4.7,tags:["landmark","photo"],accessibilityNote:"Step-free paths around the fountain park.",tip:"Go before 10am to beat the queue."},
       {name:"Nasi Lemak Wanjo",type:"meal",emoji:"🍛",colorGradient:"#f59e0b,#f97316",startTime:"12:30",durationHours:1,driveFromPrev:"8 min ride",address:"Jalan Cenderasari, Tasik Taman Botani",description:"Long-running Kampung Baru institution for nasi lemak with fried chicken.",entryFee:"RM 10-15",rating:4.5,tags:["food","halal"],accessibilityNote:"Street-level entrance.",tip:"Cash is fastest at lunch."},
-      {name:"KLCC Park",type:"rest",emoji:"🌳",colorGradient:"#10b981,#34d399",startTime:"14:00",durationHours:1.5,driveFromPrev:"10 min walk",address:"Jalan Ampang",description:"Shaded loop paths and the lake Symphony fountain show at evenings.",entryFee:"Free",rating:4.4,tags:["nature","family"],accessibilityNote:"Paved, step-free loop.",tip:"The fountain show runs most evenings around 7pm."},
+      {name:"KLCC Park",type:"rest",emoji:"🌳",colorGradient:"#10b981,#34d399",startTime:"14:00",durationHours:1.5,driveFromPrev:"10 min walk",address:"Jalan Ampang",description:"Shaded loop paths and the lake Symphony fountain show at evenings.",entryFee:"Free",rating:4.4,tags:["nature","family"],accessibilityNote:"Paved, step-free loop.",nearestMosque:"Masjid Asy-Syakirin (KLCC)",tip:"The fountain show runs most evenings around 7pm."},
+      {name:"Zohor prayer — Masjid Asy-Syakirin",type:"prayer",emoji:"🕌",colorGradient:"#0ea5e9,#38bdf8",startTime:"13:00",durationHours:0.5,driveFromPrev:"3 min walk",address:"Jalan Ampang, KLCC",description:"Prayer break at the KLCC mosque before the afternoon continues.",entryFee:"Free",rating:4.8,tags:["prayer","muslim-friendly"],accessibilityNote:"Step-free entrance, ablution area on the ground floor.",nearestMosque:"Masjid Asy-Syakirin (KLCC)",tip:"Shoe racks sit just inside the main door."},
       {name:"Jalan Alor food street",type:"meal",emoji:"🍢",colorGradient:"#f59e0b,#f97316",startTime:"18:30",durationHours:2,driveFromPrev:"12 min ride",address:"Jalan Alor, Bukit Bintang",description:"Hawker stalls running from satay to mango desserts.",entryFee:"RM 30-60 per person",rating:4.3,tags:["food","nightlife"],accessibilityNote:"Flat street, busy at peak.",tip:"Stalls toward the top of the street have more seating."}
     ]},
     { dayNumber:2, dayTitle:"Old town and batik", stops:[
@@ -483,7 +516,7 @@ function renderRoadmap(trip){
   const day = r.days[Math.min(rmCurrentDay, r.days.length-1)];
   (day.stops||[]).forEach(function(st,i){
     if(i>0){ const c=document.createElement("div"); c.className="connector"; c.textContent="↓ " + (st.driveFromPrev||"short hop"); tl.appendChild(c); }
-    const li = document.createElement("li"); if(st.type==="meal") li.className="meal";
+    const li = document.createElement("li"); if(st.type==="meal"||st.type==="prayer") li.className=st.type;
     const dot = document.createElement("span"); dot.className="dot"; dot.textContent=String(i+1); li.appendChild(dot);
     const card = document.createElement("div"); card.className="stop";
     const head = document.createElement("div"); head.className="head";
@@ -499,6 +532,7 @@ function renderRoadmap(trip){
     const desc = document.createElement("p"); desc.textContent = st.description || ""; card.appendChild(desc);
     const addr = document.createElement("a"); addr.href = mapsUrl(st.name, r.city||trip.city); addr.target="_blank"; addr.rel="noopener"; addr.textContent = "📍 " + (st.address||"Open in Google Maps"); card.appendChild(addr);
     if(st.accessibilityNote){ const a=document.createElement("p"); a.className="note"; a.textContent="♿ " + st.accessibilityNote; card.appendChild(a); }
+    if(st.nearestMosque){ const mq=document.createElement("p"); mq.className="note"; mq.textContent="🕌 Nearest mosque/surau: " + st.nearestMosque; card.appendChild(mq); }
     if(st.tip){ const tp=document.createElement("p"); tp.className="note"; tp.textContent="💡 " + st.tip; card.appendChild(tp); }
     // Edit-mode controls: C wires delete/move/edit here.
     const ed = document.createElement("div"); ed.className="editbtns"; ed.style.display="none";
@@ -608,6 +642,23 @@ function initWizard(){
   });
   const budget = document.getElementById("w-budget");
   budget.oninput = function(){ document.getElementById("w-budget-out").textContent = "RM " + this.value; };
+  const mBtn = document.getElementById("toggle-muslim"), nBtn = document.getElementById("toggle-nonmuslim");
+  const infoBanner = document.getElementById("muslim-info-banner"), dietSel = document.getElementById("w-diet");
+  function applyIdentity(isMuslim, syncDiet){
+    mBtn.setAttribute("aria-checked", isMuslim ? "true" : "false");
+    mBtn.classList.toggle("selected-green", isMuslim);
+    nBtn.setAttribute("aria-checked", isMuslim ? "false" : "true");
+    nBtn.classList.remove("selected-green");
+    infoBanner.classList.toggle("show", isMuslim);
+    if(syncDiet){
+      if(isMuslim && dietSel.value === "none"){ dietSel.value = "halal"; }
+      else if(!isMuslim && dietSel.value === "halal"){ dietSel.value = "none"; }
+      setTrip({ muslimFriendly: isMuslim, diet: dietSel.value });
+    } else { setTrip({ muslimFriendly: isMuslim }); }
+  }
+  mBtn.onclick = function(){ applyIdentity(true, true); };
+  nBtn.onclick = function(){ applyIdentity(false, true); };
+  applyIdentity(getTrip().muslimFriendly !== false, false);
   const cityInput = document.getElementById("w-city");
   cityInput.value = getTrip().city || "";
   cityInput.addEventListener("focus", function(){ if(!this.value) renderCityResults(popularCities()); });
@@ -663,6 +714,7 @@ function renderReviewSummary(){
   add("Travellers", fmtPax(trip.travellers)); add("Dates", trip.dates.start + " to " + trip.dates.end + ", " + trip.dates.dailyStart + "-" + trip.dates.dailyEnd);
   add("Transport", trip.transport); add("Pace", trip.pace); add("Themes", trip.themes.join(", ")||"none");
   add("Budget", "RM " + trip.budgetPerPersonPerDay + " per person/day"); add("Diet", trip.diet);
+  add("Muslim-friendly", trip.muslimFriendly !== false ? "☪ Yes — halal dining, prayer slots, mosques & Islamic heritage" : "🌏 No — full dining & entertainment variety");
   add("Special requests", trip.specialRequests || "none");
 }
 function collectWizard(){
@@ -677,6 +729,9 @@ function collectWizard(){
   trip.pace = document.getElementById("w-pace").value;
   trip.budgetPerPersonPerDay = Number(document.getElementById("w-budget").value);
   trip.diet = document.getElementById("w-diet").value;
+  trip.muslimFriendly = document.getElementById("toggle-muslim").getAttribute("aria-checked") === "true";
+  if(trip.muslimFriendly && trip.diet === "none"){ trip.diet = "halal"; document.getElementById("w-diet").value = "halal"; }
+  if(!trip.muslimFriendly && trip.diet === "halal"){ trip.diet = "none"; document.getElementById("w-diet").value = "none"; }
   trip.specialRequests = document.getElementById("w-requests").value.trim();
   setTrip(trip);
 }
