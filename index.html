@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RouteAI — AI trip planner for Malaysia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* @owner A: shell-styles */
+:root{
+  --ink:#1e293b; --muted:#64748b; --line:#e2e8f0; --card:#ffffff;
+  --brand:#4f46e5; --brand-2:#06b6d4; --ok:#059669; --err:#b91c1c;
+  --shadow:0 6px 18px rgba(30,41,59,.10); --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#f6f7fb;font-size:16px;line-height:1.5}
+button,input,select,textarea{font:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+nav.topbar{position:sticky;top:0;z-index:40;background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff;
+  padding:10px 0;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+nav.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav.topbar .brand{font-weight:700;font-size:18px}
+nav.topbar .pagebtn{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+nav.topbar .pagebtn[aria-current="page"]{background:#fff;color:var(--brand);font-weight:600}
+main{padding:16px 0 calc(96px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:0 0 16px}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:19px;margin:0 0 10px} h3{font-size:17px;margin:0 0 8px}
+p{margin:6px 0}
+.muted{color:var(--muted)}
+.btn{border:0;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.primary{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff}
+.btn.ghost{background:#eef2ff;color:var(--brand)}
+.btn.danger{background:#fee2e2;color:var(--err)}
+.field{display:block;margin:10px 0}
+.field .lbl{display:block;font-weight:600;margin-bottom:4px}
+input[type=text],input[type=date],input[type=time],select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;min-height:44px;background:#fff}
+textarea{min-height:80px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row > *{flex:1 1 180px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+.chip[aria-pressed="true"]{background:#eef2ff;border-color:var(--brand);color:var(--brand);font-weight:600}
+.counter{display:flex;align-items:center;gap:10px}
+.counter button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:18px}
+.counter span{min-width:36px;text-align:center;font-weight:600}
+.wizard{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.wizard .step{flex:1 1 120px;border:1px dashed var(--line);border-radius:12px;padding:8px;text-align:center;color:var(--muted);font-size:14px}
+.wizard .step.on{border-style:solid;background:#eef2ff;color:var(--brand);font-weight:600}
+.settings{display:grid;gap:10px}
+.settings .row{align-items:end}
+.badge{display:inline-block;background:#ecfdf5;color:var(--ok);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
+.badge.model{background:#eef2ff;color:var(--brand)}
+.saved{color:var(--ok);font-weight:600;min-height:20px}
+.errorcard{border:1px solid #fecaca;background:#fef2f2;color:var(--err);border-radius:12px;padding:12px;margin:10px 0;font-weight:500}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.overlay.open{display:flex}
+.overlay .box{background:#fff;border-radius:var(--radius);padding:20px;max-width:360px;width:100%}
+.overlay .bar{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:12px 0}
+.overlay .bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--brand),var(--brand-2));animation:slide 1.2s infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+#plan-page .steps > section{display:none}
+#plan-page .steps > section.on{display:block}
+#roadmap-page{display:none} #roadmap-page.on{display:block}
+@media (max-width:768px){ .row > *{flex:1 1 100%} h1{font-size:21px} }
+
+/* @owner C: roadmap-styles */
+.banner h1{margin-bottom:2px}
+.weather{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#eef2ff,#ecfeff);border-radius:12px;padding:10px 14px;margin:0 0 12px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0 0 12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:18px}
+.stat span{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px;margin:0 0 8px}
+.tabs .tab{scroll-snap-align:center;flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tabs .tab[aria-selected="true"]{background:#eef2ff;border-color:var(--brand);color:var(--brand);font-weight:600}
+.timeline{list-style:none;margin:0;padding:0;position:relative}
+.timeline li{position:relative;padding:0 0 0 34px;margin:0 0 14px}
+.timeline .dot{position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;background:var(--brand)}
+.timeline li.meal .dot{background:#f59e0b}
+.stop{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;box-shadow:var(--shadow)}
+.stop .head{display:flex;gap:10px;align-items:flex-start}
+.stop .block{border-radius:10px;padding:6px 10px;color:#fff;background:var(--brand-2);min-width:74px;text-align:center;font-weight:600}
+.stop .name{font-weight:700}
+.stop .meta{color:var(--muted);font-size:14px}
+.stop .tags span{display:inline-block;background:#f1f5f9;border-radius:999px;padding:2px 8px;margin:2px 4px 2px 0;font-size:12px}
+.stop .note{background:#fffbeb;border-radius:8px;padding:8px;margin-top:8px;font-size:14px}
+.stop a{color:var(--brand);font-weight:600;word-break:break-word}
+.connector{margin:0 0 14px 34px;color:var(--muted);font-size:14px;font-style:italic}
+.editbtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.editbtns .btn{padding:8px 12px;min-height:44px}
+@media (max-width:768px){ .stats{grid-template-columns:repeat(2,1fr)} }
+@media print{ nav.topbar,#chat-launcher,#chat-panel,.overlay,.tabs{display:none!important} body{background:#fff} }
+
+/* @owner D: chat-styles */
+#chat-launcher{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;
+  border:0;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;font-size:24px;cursor:pointer;box-shadow:var(--shadow);z-index:50}
+#chat-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 32px));height:min(480px,70vh);
+  background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);display:none;flex-direction:column;z-index:50;overflow:hidden}
+#chat-panel.open{display:flex}
+#chat-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff}
+#chat-panel header button{background:transparent;border:0;color:#fff;font-size:20px;cursor:pointer;min-width:44px;min-height:44px}
+#chat-log{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+#chat-log .msg{max-width:85%;border-radius:12px;padding:8px 10px;background:#f1f5f9}
+#chat-log .msg.user{align-self:flex-end;background:#eef2ff}
+#chat-log .typing{font-style:italic;color:var(--muted)}
+#chat-panel form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+#chat-panel form input{flex:1}
+#chat-panel form button{min-width:44px;min-height:44px;border-radius:12px;border:0;background:var(--brand);color:#fff;cursor:pointer}
+.suggests{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px}
+.suggests button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;cursor:pointer;font-size:13px;min-height:36px}
+@media (max-width:640px){ #chat-panel{right:8px;left:8px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom));height:72vh} }
+</style>
+</head>
+<body>
+
+<!-- @owner A: shell -->
+<nav class="topbar" aria-label="Main">
+  <div class="wrap">
+    <span class="brand">🧭 RouteAI</span>
+    <div class="row" style="gap:8px;flex:0 0 auto">
+      <button class="pagebtn" id="nav-plan" aria-current="page" onclick="showPage('plan')">Plan trip</button>
+      <button class="pagebtn" id="nav-roadmap" onclick="showPage('roadmap')">Roadmap</button>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- Plan Trip page -->
+<section id="plan-page" aria-label="Plan trip">
+  <div class="card settings" id="settings-banner">
+    <h2>AI settings</h2>
+    <div class="row">
+      <label class="field">Nebius API key
+        <input type="text" id="set-key" placeholder="Paste your Nebius Token Factory key" autocomplete="off">
+      </label>
+      <label class="field">Model
+        <select id="set-model"></select>
+      </label>
+    </div>
+    <div class="row" style="align-items:center">
+      <button class="btn primary" id="set-save">Save</button>
+      <span class="saved" id="set-status" role="status"></span>
+      <span class="badge model" id="set-model-badge">no model saved</span>
+    </div>
+    <p class="muted">The key stays in this browser only. Get one at tokenfactory.nebius.com.</p>
+  </div>
+
+  <div class="card">
+    <h1>Plan your Malaysia trip</h1>
+    <p class="muted">Five short steps, then RouteAI builds your day-by-day roadmap.</p>
+    <div class="wizard" id="wizard-steps"></div>
+    <div class="steps">
+
+      <section id="step-1" class="on" aria-label="Travellers">
+        <h2>1 · Travellers</h2>
+        <label class="field">Trip name (optional)
+          <input type="text" id="w-name" placeholder="KL food weekend">
+        </label>
+        <div id="w-counters"></div>
+      </section>
+
+      <section id="step-2" aria-label="Destination">
+        <h2>2 · Destination</h2>
+        <label class="field">City or town
+          <input type="text" id="w-city" placeholder="Type to search, e.g. George Town" autocomplete="off">
+        </label>
+        <div id="w-city-results" class="card" style="display:none;padding:8px"></div>
+        <div id="w-city-badge"></div>
+        <label class="field">Hotel or starting point (optional)
+          <input type="text" id="w-hotel" placeholder="e.g. Traders Hotel, or an area like Bukit Bintang">
+        </label>
+        <h3>Themes (up to 3)</h3>
+        <div class="row" id="w-themes"></div>
+        <label class="field">Special requests (optional)
+          <textarea id="w-requests" placeholder="No stairs, avoid crowds, halal food only…"></textarea>
+        </label>
+      </section>
+
+      <section id="step-3" aria-label="Schedule">
+        <h2>3 · Schedule</h2>
+        <div class="row">
+          <label class="field">Start date <input type="date" id="w-start"></label>
+          <label class="field">End date <input type="date" id="w-end"></label>
+          <label class="field">Daily start <input type="time" id="w-tstart" value="09:00"></label>
+          <label class="field">Daily end <input type="time" id="w-tend" value="21:00"></label>
+        </div>
+        <label class="field">Transport
+          <select id="w-transport">
+            <option>private car</option><option>ride-share</option><option selected>public transport</option>
+            <option>walking</option><option>mixed</option>
+          </select>
+        </label>
+        <label class="field">Pace
+          <select id="w-pace">
+            <option value="relaxed">Relaxed (3-4 stops/day)</option>
+            <option value="balanced" selected>Balanced (5-6 stops/day)</option>
+            <option value="packed">Packed (7+ stops/day)</option>
+          </select>
+        </label>
+      </section>
+
+      <section id="step-4" aria-label="Preferences">
+        <h2>4 · Preferences</h2>
+        <div id="w-interests"></div>
+        <label class="field">Budget per person per day: <output id="w-budget-out">RM 250</output>
+          <input type="range" id="w-budget" min="50" max="1000" step="10" value="250" style="width:100%">
+        </label>
+        <label class="field">Dietary requirement
+          <select id="w-diet">
+            <option value="none">None</option><option value="halal" selected>Halal</option>
+            <option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option>
+          </select>
+        </label>
+      </section>
+
+      <section id="step-5" aria-label="Review and generate">
+        <h2>5 · Review and generate</h2>
+        <div id="w-summary" class="card"></div>
+        <div class="row">
+          <button class="btn primary" id="w-generate" style="font-size:17px">✨ Generate with Nebius AI</button>
+          <button class="btn ghost" id="w-sample">Load sample itinerary</button>
+        </div>
+        <div id="w-error"></div>
+      </section>
+    </div>
+
+    <div class="row">
+      <button class="btn ghost" id="w-prev">Back</button>
+      <button class="btn primary" id="w-next">Next</button>
+    </div>
+  </div>
+</section>
+
+<!-- @owner C: roadmap -->
+<section id="roadmap-page" aria-label="Roadmap">
+  <div class="card banner" id="rm-banner"></div>
+  <div class="weather" id="rm-weather"></div>
+  <div class="stats" id="rm-stats"></div>
+  <div class="tabs" id="rm-tabs" role="tablist" aria-label="Days"></div>
+  <ol class="timeline" id="rm-timeline"></ol>
+  <div class="row" style="margin-top:12px">
+    <button class="btn ghost" id="rm-edit-toggle">Edit stops</button>
+    <button class="btn ghost" id="rm-add-stop">Add a stop</button>
+    <button class="btn ghost" id="rm-share">Share</button>
+    <button class="btn ghost" id="rm-book">Book hotel</button>
+    <button class="btn ghost" id="rm-edit-inputs">Edit inputs</button>
+  </div>
+</section>
+</main>
+
+<!-- loading overlay (A markup, B drives it) -->
+<div class="overlay" id="gen-overlay" role="status" aria-live="polite">
+  <div class="box">
+    <h3>Building your roadmap…</h3>
+    <p class="muted" id="gen-status">Asking the AI about your city</p>
+    <div class="bar"><i></i></div>
+  </div>
+</div>
+
+<!-- @owner D: chat -->
+<button id="chat-launcher" aria-label="Open chat assistant">💬</button>
+<div id="chat-panel" role="dialog" aria-label="Trip assistant">
+  <header><span>Trip assistant</span><button id="chat-close" aria-label="Close chat">✕</button></header>
+  <div class="suggests" id="chat-suggests"></div>
+  <div id="chat-log"></div>
+  <form id="chat-form">
+    <input type="text" id="chat-input" placeholder="Ask about your trip" aria-label="Your message">
+    <button type="submit" aria-label="Send">➤</button>
+  </form>
+</div>
+
+<script>
+"use strict";
+
+/* @owner A: state + storage/hash */
+const TRIP_KEY = "routeai.trip";
+const SETTINGS_KEY = "routeai.settings";
+const listeners = [];
+function defaultTrip(){
+  const today = new Date().toISOString().slice(0,10);
+  const plus = (d)=>{const t=new Date(Date.now()+d*86400000);return t.toISOString().slice(0,10)};
+  return {
+    tripName:"", city:"", state:"", hotel:{name:"",area:""},
+    travellers:{infant:0,child:0,teen:0,adult:2,senior:0},
+    dates:{start:today,end:plus(1),dailyStart:"09:00",dailyEnd:"21:00"},
+    transport:"public transport", pace:"balanced", themes:[], interests:{nature:3,food:4,culture:4,shopping:3,adventure:3,nightlife:2,relaxation:3,beaches:3},
+    budgetPerPersonPerDay:250, diet:"halal", specialRequests:"", model:"openai/gpt-oss-120b", result:null
+  };
+}
+function readTripFromHash(){
+  try{
+    const m = location.hash.match(/trip=([^&]+)/);
+    if(!m) return null;
+    return JSON.parse(decodeURIComponent(m[1]));
+  }catch(e){ return null; }
+}
+function loadTrip(){
+  const fromHash = readTripFromHash();
+  if(fromHash) return Object.assign(defaultTrip(), fromHash);
+  try{ const raw = localStorage.getItem(TRIP_KEY); if(raw) return Object.assign(defaultTrip(), JSON.parse(raw)); }catch(e){}
+  return defaultTrip();
+}
+function saveTrip(trip){
+  try{ localStorage.setItem(TRIP_KEY, JSON.stringify(trip)); }catch(e){}
+}
+function getTrip(){ return state.trip; }
+function setTrip(patch){
+  state.trip = Object.assign({}, state.trip, patch);
+  saveTrip(state.trip);
+  listeners.forEach(function(fn){ try{fn(state.trip)}catch(e){} });
+}
+function subscribeTrip(fn){ listeners.push(fn); }
+function shareHash(trip){
+  const light = Object.assign({}, trip); delete light.model; // model stays local
+  return location.origin + location.pathname + "#trip=" + encodeURIComponent(JSON.stringify(light));
+}
+function getSettings(){
+  try{ return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveSettings(s){
+  try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }catch(e){}
+}
+function showPage(name){
+  document.getElementById("plan-page").classList.toggle("on", name === "plan");
+  document.getElementById("roadmap-page").classList.toggle("on", name === "roadmap");
+  document.getElementById("nav-plan").setAttribute("aria-current", name === "plan" ? "page" : "false");
+  document.getElementById("nav-roadmap").setAttribute("aria-current", name === "roadmap" ? "page" : "false");
+  window.scrollTo(0,0);
+}
+function showError(containerId, tag, message){
+  const el = document.getElementById(containerId);
+  el.textContent = "";
+  const card = document.createElement("div");
+  card.className = "errorcard";
+  card.textContent = "[" + tag + "] " + message;
+  el.appendChild(card);
+}
+const state = { trip: loadTrip() };
+
+/* @owner B: ai */
+const NEBIUS_URL = "https://api.tokenfactory.nebius.com/v1/chat/completions";
+const MODEL_TABLE = [
+  ["GPT-OSS 120B (default)", "openai/gpt-oss-120b"],
+  ["DeepSeek V4.1 Flash (fast)", "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"],
+  ["DeepSeek V4.1 Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1017"],
+  ["Qwen3 30B A3B", "Qwen/Qwen3-30B-A3B-Instruct-2507"],
+  ["Kimi K3", "moonshotai/Kimi-K3"],
+  ["GLM 5.3", "zai-org/GLM-5.3"],
+  ["GLM 5.3 Flash", "zai-org/GLM-5.3-Flash"],
+  ["Gemma 3 27B (fallback)", "google/gemma-3-27b-it"]
+];
+function getModels(){ return MODEL_TABLE.slice(); }
+function buildPrompt(trip){
+  const t = trip.travellers;
+  const pax = t.infant+t.child+t.teen+t.adult+t.senior;
+  const days = Math.max(1, Math.min(7, Math.round((new Date(trip.dates.end)-new Date(trip.dates.start))/86400000)+1));
+  const pace = {relaxed:"3-4 stops per day",balanced:"5-6 stops per day",packed:"7 or more stops per day"}[trip.pace]||"5-6 stops per day";
+  return [
+    "Plan a " + days + "-day itinerary in " + trip.city + ", " + (trip.state||"Malaysia") + ".",
+    "Travellers: " + pax + " total (" + t.adult + " adults, " + t.child + " children, " + t.teen + " teens, " + t.senior + " seniors, " + t.infant + " infants)." +
+      (t.senior>0 ? " Include senior-friendly pacing and accessibility notes." : "") +
+      (t.child+t.infant>0 ? " Include kid-friendly stops." : ""),
+    "Transport: " + trip.transport + ". Pace: " + pace + ".",
+    "Themes: " + (trip.themes.join(", ")||"none") + ".",
+    "Budget: RM " + trip.budgetPerPersonPerDay + " per person per day. Dietary requirement: " + trip.diet + ".",
+    trip.hotel && trip.hotel.name ? "Base the days around the hotel: " + trip.hotel.name + "." : "",
+    trip.specialRequests ? "Special requests: " + trip.specialRequests + "." : "",
+    "Use only real, existing places in " + trip.city + " with their real addresses.",
+    "Reply with ONLY valid JSON, no markdown fences, matching exactly this shape:",
+    '{"tripTitle":"","city":"","weatherSummary":"typical weather for these dates","weatherEmoji":"","totalDistanceKm":0,"estimatedBudgetTotal":0,"days":[{"dayNumber":1,"dayTitle":"","stops":[{"name":"","type":"attraction|meal|rest|transport","emoji":"","colorGradient":"","startTime":"","durationHours":1,"driveFromPrev":"","address":"","description":"","entryFee":"","rating":4.5,"tags":[],"accessibilityNote":"","tip":""}]}]}'
+  ].filter(Boolean).join("\n");
+}
+function parseModelJson(text){
+  let s = String(text||"").replace(/```json|```/g,"");
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if(a < 0 || b <= a) throw new Error("The AI reply contained no JSON object.");
+  s = s.slice(a, b+1);
+  const data = JSON.parse(s); // throws SyntaxError with a clear cause
+  if(!data || !Array.isArray(data.days) || !data.days.length) throw new Error("The AI reply had no days array.");
+  const cleanStop = (st)=>Object.assign({name:"Unnamed stop",type:"attraction",emoji:"📍",colorGradient:"",startTime:"",durationHours:1,driveFromPrev:"",address:"",description:"",entryFee:"",rating:0,tags:[],accessibilityNote:"",tip:""}, st||{});
+  data.days = data.days.map((d,i)=>Object.assign({dayNumber:i+1,dayTitle:"Day "+(i+1),stops:(Array.isArray(d.stops)?d.stops:[]).map(cleanStop)},d||{}));
+  return data;
+}
+async function callNebius(key, model, messages, maxTokens){
+  const res = await fetch(NEBIUS_URL, {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + key },
+    body: JSON.stringify({ model:model, messages:messages, max_tokens:maxTokens||6000, temperature:0.4 })
+  });
+  if(!res.ok){
+    let detail = ""; try{ detail = (await res.text()).slice(0,200); }catch(e){}
+    throw new Error("Nebius API error " + res.status + (detail ? ": " + detail : "") + (res.status===404 ? " — model not found, re-check the model list." : ""));
+  }
+  const data = await res.json();
+  return data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : "";
+}
+function setGenOverlay(open, statusText){
+  document.getElementById("gen-overlay").classList.toggle("open", !!open);
+  if(statusText) document.getElementById("gen-status").textContent = statusText;
+}
+async function generateItinerary(){
+  const trip = getTrip();
+  if(!trip.city){ showError("w-error","ai","Choose a destination city first (step 2)."); wizardStep=2; syncWizardStep(); showPage("plan"); return false; }
+  const s = getSettings();
+  if(!s.key){ showError("w-error","ai","No API key saved. Add your Nebius key in the settings banner, or press Load sample itinerary."); return false; }
+  setGenOverlay(true, "Asking the AI about " + trip.city);
+  try{
+    const text = await callNebius(s.key, s.model || trip.model, [{role:"user",content:buildPrompt(trip)}]);
+    setGenOverlay(true, "Turning the reply into your roadmap");
+    const result = parseModelJson(text);
+    setTrip({ result: result, model: s.model || trip.model });
+    return true;
+  }catch(e){
+    showError("w-error","ai", e.message || "Generation failed.");
+    return false;
+  }finally{ setGenOverlay(false); }
+}
+/* Frozen sample itinerary — committed data, treat as read-only fixtures. */
+const SAMPLE_ITINERARY = {
+  tripTitle:"Kuala Lumpur Highlights",
+  city:"Kuala Lumpur", weatherSummary:"Warm and humid, brief afternoon showers typical", weatherEmoji:"🌤️",
+  totalDistanceKm:38, estimatedBudgetTotal:"RM 480",
+  days:[
+    { dayNumber:1, dayTitle:"Icons and street food", stops:[
+      {name:"Petronas Twin Towers",type:"attraction",emoji:"🏙️",colorGradient:"#4f46e5,#06b6d4",startTime:"09:00",durationHours:2,driveFromPrev:"",address:"Kuala Lumpur City Centre",description:"Suria KLCC mall sits at the base and the canopy walk connects the park.",entryFee:"Free outside, RM 98 observation deck",rating:4.7,tags:["landmark","photo"],accessibilityNote:"Step-free paths around the fountain park.",tip:"Go before 10am to beat the queue."},
+      {name:"Nasi Lemak Wanjo",type:"meal",emoji:"🍛",colorGradient:"#f59e0b,#f97316",startTime:"12:30",durationHours:1,driveFromPrev:"8 min ride",address:"Jalan Cenderasari, Tasik Taman Botani",description:"Long-running Kampung Baru institution for nasi lemak with fried chicken.",entryFee:"RM 10-15",rating:4.5,tags:["food","halal"],accessibilityNote:"Street-level entrance.",tip:"Cash is fastest at lunch."},
+      {name:"KLCC Park",type:"rest",emoji:"🌳",colorGradient:"#10b981,#34d399",startTime:"14:00",durationHours:1.5,driveFromPrev:"10 min walk",address:"Jalan Ampang",description:"Shaded loop paths and the lake Symphony fountain show at evenings.",entryFee:"Free",rating:4.4,tags:["nature","family"],accessibilityNote:"Paved, step-free loop.",tip:"The fountain show runs most evenings around 7pm."},
+      {name:"Jalan Alor food street",type:"meal",emoji:"🍢",colorGradient:"#f59e0b,#f97316",startTime:"18:30",durationHours:2,driveFromPrev:"12 min ride",address:"Jalan Alor, Bukit Bintang",description:"Hawker stalls running from satay to mango desserts.",entryFee:"RM 30-60 per person",rating:4.3,tags:["food","nightlife"],accessibilityNote:"Flat street, busy at peak.",tip:"Stalls toward the top of the street have more seating."}
+    ]},
+    { dayNumber:2, dayTitle:"Old town and batik", stops:[
+      {name:"Batu Caves",type:"attraction",emoji:"🛕",colorGradient:"#4f46e5,#06b6d4",startTime:"08:30",durationHours:2.5,driveFromPrev:"",address:"Gombak",description:"Limestone temple complex with the 272-step rainbow staircase and resident macaques.",entryFee:"Free",rating:4.6,tags:["culture","landmark"],accessibilityNote:"Many steps; the valley floor temple is reachable without climbing.",tip:"Come at opening to avoid heat and crowds."},
+      {name:"Central Market",type:"shopping",emoji:"🛍️",colorGradient:"#4f46e5,#06b6d4",startTime:"12:00",durationHours:2,driveFromPrev:"25 min ride",address:"Jalan Hang Kasturi",description:"Air-conditioned heritage market for batik, pewter and craft souvenirs.",entryFee:"Free entry",rating:4.3,tags:["shopping","culture"],accessibilityNote:"Step-free throughout, lifts to all floors.",tip:"Annexe studios run short batik workshops."},
+      {name:"Merdeka Square",type:"rest",emoji:"🏁",colorGradient:"#10b981,#34d399",startTime:"15:00",durationHours:1,driveFromPrev:"6 min walk",address:"Dataran Merdeka",description:"Colonial-era square with the flagpole where independence was declared.",entryFee:"Free",rating:4.2,tags:["history","photo"],accessibilityNote:"Flat plaza.",tip:"The City Gallery across the road has a free scale model of the city."},
+      {name:"Hutong Lot 10",type:"meal",emoji:"🍜",colorGradient:"#f59e0b,#f97316",startTime:"18:00",durationHours:1.5,driveFromPrev:"10 min walk",address:"Jalan Bukit Bintang",description:"Food court gathering heritage hawkers under one roof.",entryFee:"RM 25-50 per person",rating:4.4,tags:["food"],accessibilityNote:"Lift access from street level.",tip:"The herbal tea stall is the quiet seat in the evening rush."}
+    ]}
+  ]
+};
+function loadSampleItinerary(){
+  setTrip({
+    city:"Kuala Lumpur", state:"Federal Territory of Kuala Lumpur",
+    tripName:"KL weekend sample", result:SAMPLE_ITINERARY
+  });
+  return true;
+}
+
+/* @owner C: roadmap */
+function mapsUrl(name, city){ return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + ", " + city); }
+function fmtPax(t){ return t.adult+t.senior+t.teen + " adults/teens, " + (t.child+t.infant) + " children"; }
+let rmCurrentDay = 0;
+function renderRoadmap(trip){
+  const banner = document.getElementById("rm-banner");
+  const r = trip.result;
+  banner.textContent = "";
+  if(!r){ banner.textContent = "No itinerary yet."; const b=document.createElement("button"); b.className="btn primary"; b.textContent="Back to plan"; b.onclick=()=>showPage("plan"); banner.appendChild(document.createElement("br")); banner.appendChild(b); return; }
+  const h = document.createElement("h1"); h.textContent = r.tripTitle || "Your trip"; banner.appendChild(h);
+  const meta = document.createElement("p"); meta.className="muted";
+  meta.textContent = [trip.dates.start + " to " + trip.dates.end, fmtPax(trip.travellers), trip.transport, r.city || trip.city].join(" · ");
+  banner.appendChild(meta);
+
+  const w = document.getElementById("rm-weather");
+  w.textContent = "";
+  const we = document.createElement("strong"); we.textContent = r.weatherEmoji || "🌤️"; w.appendChild(we);
+  const wt = document.createElement("span"); wt.textContent = "Typical weather for these dates: " + (r.weatherSummary||"warm and humid"); w.appendChild(wt);
+
+  const stops = r.days.reduce((n,d)=>n+(d.stops?d.stops.length:0),0);
+  const stats = [["Stops",stops],["Days",r.days.length],["Distance",(r.totalDistanceKm||"?")+" km"],["Budget",r.estimatedBudgetTotal||"RM —"],["Model",trip.model||"—"]];
+  const box = document.getElementById("rm-stats"); box.textContent = "";
+  stats.forEach(function(s){ const d=document.createElement("div"); d.className="stat"; const b=document.createElement("b"); b.textContent=String(s[1]); const sp=document.createElement("span"); sp.textContent=s[0]; d.appendChild(b); d.appendChild(sp); box.appendChild(d); });
+
+  const tabs = document.getElementById("rm-tabs"); tabs.textContent = "";
+  r.days.forEach(function(d,i){
+    const t = document.createElement("button");
+    t.className = "tab"; t.type = "button"; t.setAttribute("role","tab");
+    t.setAttribute("aria-selected", i===rmCurrentDay ? "true":"false");
+    t.textContent = "Day " + (d.dayNumber||i+1);
+    t.onclick = function(){ rmCurrentDay = i; renderRoadmap(getTrip()); };
+    tabs.appendChild(t);
+  });
+
+  const tl = document.getElementById("rm-timeline"); tl.textContent = "";
+  const day = r.days[Math.min(rmCurrentDay, r.days.length-1)];
+  (day.stops||[]).forEach(function(st,i){
+    if(i>0){ const c=document.createElement("div"); c.className="connector"; c.textContent="↓ " + (st.driveFromPrev||"short hop"); tl.appendChild(c); }
+    const li = document.createElement("li"); if(st.type==="meal") li.className="meal";
+    const dot = document.createElement("span"); dot.className="dot"; dot.textContent=String(i+1); li.appendChild(dot);
+    const card = document.createElement("div"); card.className="stop";
+    const head = document.createElement("div"); head.className="head";
+    const block = document.createElement("div"); block.className="block"; block.textContent = (st.emoji||"📍") + " " + (st.startTime||"—"); head.appendChild(block);
+    const nm = document.createElement("div");
+    const nameEl = document.createElement("div"); nameEl.className="name"; nameEl.textContent = st.name; nm.appendChild(nameEl);
+    const meta2 = document.createElement("div"); meta2.className="meta";
+    meta2.textContent = [st.durationHours + "h", st.rating ? "★ " + st.rating : "", st.entryFee || "Free"].filter(Boolean).join(" · ");
+    nm.appendChild(meta2);
+    const tags = document.createElement("div"); tags.className="tags";
+    (st.tags||[]).slice(0,6).forEach(function(tg){ const s=document.createElement("span"); s.textContent=tg; tags.appendChild(s); });
+    nm.appendChild(tags); head.appendChild(nm); card.appendChild(head);
+    const desc = document.createElement("p"); desc.textContent = st.description || ""; card.appendChild(desc);
+    const addr = document.createElement("a"); addr.href = mapsUrl(st.name, r.city||trip.city); addr.target="_blank"; addr.rel="noopener"; addr.textContent = "📍 " + (st.address||"Open in Google Maps"); card.appendChild(addr);
+    if(st.accessibilityNote){ const a=document.createElement("p"); a.className="note"; a.textContent="♿ " + st.accessibilityNote; card.appendChild(a); }
+    if(st.tip){ const tp=document.createElement("p"); tp.className="note"; tp.textContent="💡 " + st.tip; card.appendChild(tp); }
+    // Edit-mode controls: C wires delete/move/edit here.
+    const ed = document.createElement("div"); ed.className="editbtns"; ed.style.display="none";
+    card.appendChild(ed); li.appendChild(card); tl.appendChild(li);
+  });
+}
+/* Stubs C owns and fills in; signatures are the contract with A and D. */
+function editStop(dayIndex, stopIndex){ /* modal: name + notes, writes through setTrip */ }
+function deleteStop(dayIndex, stopIndex){ /* setTrip({result: updatedResult}) then renderRoadmap(getTrip()) */ }
+function moveStop(dayIndex, stopIndex, delta){ /* swap neighbours, connectors update on re-render */ }
+function addStop(dayIndex){ /* modal: name, start time, emoji/type; maps link built in code */ }
+function openShareModal(){ /* copy shareHash(getTrip()); print; open full route */ }
+
+/* @owner D: chat */
+const CHAT_SUGGESTS = ["What if it rains?","Best local food near my hotel?","Which stops are wheelchair friendly?","Where can I park?"];
+async function askChat(message){
+  const trip = getTrip(); const s = getSettings();
+  if(!s.key) throw new Error("No API key saved. Add your Nebius key in the settings banner.");
+  const ctx = "Trip context: city " + (trip.result && trip.result.city || trip.city || "(none)") + ", days " +
+    ((trip.result && trip.result.days && trip.result.days.length) || 0) + ", travellers " + fmtPax(trip.travellers) +
+    ", transport " + trip.transport + ".";
+  const text = await callNebius(s.key, s.model || trip.model, [
+    {role:"system",content:"You are a Malaysia travel assistant. Answer in at most 80 words, plainly. " + ctx},
+    {role:"user",content:message}
+  ], 400);
+  return parseChatText(text);
+}
+function parseChatText(text){ return String(text||"").replace(/^```[a-z]*|```$/g,"").trim(); }
+function buildProviderLinks(trip){
+  const city = encodeURIComponent(trip.city || trip.result.city || "Malaysia");
+  const ci = trip.dates.start, co = trip.dates.end;
+  const adults = trip.travellers.adult + trip.travellers.senior;
+  // TODO(D): verify each site's live URL parameters before the demo; formats change.
+  return [
+    ["Agoda","https://www.agoda.com/search?city=" + city + "&checkIn=" + ci + "&checkOut=" + co + "&adults=" + adults],
+    ["Trip.com","https://www.trip.com/hotels/list?city=" + city + "&checkin=" + ci + "&checkout=" + co],
+    ["Booking.com","https://www.booking.com/searchresults.html?ss=" + city + "&checkin=" + ci + "&checkout=" + co + "&group_adults=" + adults]
+  ];
+}
+
+/* @owner A: wizard wiring (skeleton pass: render controls, collect into trip on Generate) */
+const CITY_LIST = [
+  ["Kuala Lumpur","Federal Territory of Kuala Lumpur"],["George Town","Penang"],["Johor Bahru","Johor"],["Ipoh","Perak"],
+  ["Kuching","Sarawak"],["Kota Kinabalu","Sabah"],["Melaka City","Melaka"],["Shah Alam","Selangor"],["Petaling Jaya","Selangor"],
+  ["Subang Jaya","Selangor"],["Putrajaya","Federal Territory of Putrajaya"],["Labuan","Federal Territory of Labuan"],
+  ["Alor Setar","Kedah"],["Langkawi","Kedah"],["Sungai Petani","Kedah"],["Kangar","Perlis"],["Kota Bharu","Kelantan"],
+  ["Kuala Terengganu","Terengganu"],["Kuantan","Pahang"],["Cameron Highlands","Pahang"],["Genting Highlands","Pahang"],
+  ["Seremban","Negeri Sembilan"],["Nilai","Negeri Sembilan"],["Rawang","Selangor"],
+  ["Kuala Selangor","Selangor"],["Banting","Selangor"],["Port Dickson","Negeri Sembilan"],["Taiping","Perak"],
+  ["Kuala Kangsar","Perak"],["Teluk Intan","Perak"],["Lumut","Perak"],["Batu Gajah","Perak"],["Tanjung Malim","Perak"],
+  ["Ayer Keroh","Melaka"],["Bandar Hilir","Melaka"],["Bayan Lepas","Penang"],["Butterworth","Penang"],
+  ["Batu Ferringhi","Penang"],["Balik Pulau","Penang"],["Muar","Johor"],["Batu Pahat","Johor"],["Kluang","Johor"],
+  ["Segamat","Johor"],["Skudai","Johor"],["Pontian","Johor"],["Mersing","Johor"],["Kota Tinggi","Johor"],
+  ["Penampang","Sabah"],["Sandakan","Sabah"],["Tawau","Sabah"],["Keningau","Sabah"],["Kudat","Sabah"],
+  ["Sibu","Sarawak"],["Miri","Sarawak"],["Bintulu","Sarawak"],["Sri Aman","Sarawak"],["Kapit","Sarawak"],
+  ["Limbang","Sarawak"],["Kota Samarahan","Sarawak"],["Bachok","Kelantan"],["Pasir Mas","Kelantan"],["Grik","Perak"],
+  ["Kuala Perlis","Perlis"],["Ketereh","Kelantan"],["Jerteh","Terengganu"],["Dungun","Terengganu"],["Rompin","Pahang"],
+  ["Temerloh","Pahang"],["Kuala Lipis","Pahang"],["Bahau","Negeri Sembilan"],["Kuala Pilah","Negeri Sembilan"],
+  ["Tampin","Negeri Sembilan"],["Kuala Kubu Bharu","Selangor"],["Sabak Bernam","Selangor"],["Semenyih","Selangor"]
+];
+const THEME_LIST = ["Culture","Nature","Food","Shopping","Adventure","Relaxation","Nightlife","Family"];
+const INTEREST_CATS = [["nature","Nature"],["food","Food"],["culture","Culture"],["shopping","Shopping"],["adventure","Adventure"],["nightlife","Nightlife"],["relaxation","Relaxation"],["beaches","Beaches"]];
+let wizardStep = 1;
+function el(tag, attrs, text){
+  const n = document.createElement(tag);
+  if(attrs) Object.keys(attrs).forEach(function(k){ if(attrs[k]!==null && attrs[k]!==undefined) n.setAttribute(k, attrs[k]); });
+  if(text!=null) n.textContent = text;
+  return n;
+}
+function initWizard(){
+  const stepsBar = document.getElementById("wizard-steps"); stepsBar.textContent = "";
+  ["Travellers","Destination","Schedule","Preferences","Review"].forEach(function(label,i){
+    stepsBar.appendChild(el("div",{class:"step"+(i===0?" on":"")}, (i+1)+" · "+label));
+  });
+  const counters = document.getElementById("w-counters"); counters.textContent = "";
+  [["infant","Infant (0-2)"],["child","Child (3-12)"],["teen","Teenager (13-17)"],["adult","Adult (18-59)"],["senior","Senior (60+)"]].forEach(function(pair){
+    const wrap = el("div",{class:"field"});
+    wrap.appendChild(el("span",{class:"lbl"}, pair[1]));
+    const c = el("div",{class:"counter"});
+    const minus = el("button",{type:"button","aria-label":"Fewer "+pair[1]},"−");
+    const val = el("span",{class:"cv","data-k":pair[0]}, String(getTrip().travellers[pair[0]]));
+    const plus = el("button",{type:"button","aria-label":"More "+pair[1]},"+");
+    minus.onclick = ()=>{ const t=getTrip().travellers; t[pair[0]]=Math.max(0,(t[pair[0]]||0)-1); val.textContent=t[pair[0]]; setTrip({travellers:t}); };
+    plus.onclick = ()=>{ const t=getTrip().travellers; t[pair[0]]=(t[pair[0]]||0)+1; val.textContent=t[pair[0]]; setTrip({travellers:t}); };
+    c.appendChild(minus); c.appendChild(val); c.appendChild(plus); wrap.appendChild(c); counters.appendChild(wrap);
+  });
+  const themes = document.getElementById("w-themes"); themes.textContent = "";
+  THEME_LIST.forEach(function(t){
+    const b = el("button",{class:"chip",type:"button","aria-pressed":"false"}, t);
+    b.onclick = function(){
+      const trip = getTrip(); const i = trip.themes.indexOf(t);
+      if(i>=0){ trip.themes.splice(i,1); this.setAttribute("aria-pressed","false"); }
+      else if(trip.themes.length<3){ trip.themes.push(t); this.setAttribute("aria-pressed","true"); }
+      setTrip({themes:trip.themes});
+    };
+    themes.appendChild(b);
+  });
+  const ints = document.getElementById("w-interests"); ints.textContent = "";
+  INTEREST_CATS.forEach(function(pair){
+    const lab = el("label",{class:"field"});
+    lab.appendChild(el("span",{class:"lbl"}, pair[1] + " interest"));
+    const sel = el("select",{"data-cat":pair[0]});
+    for(var i=1;i<=5;i++){ const o=el("option",{value:String(i)}, "★".repeat(i)); sel.appendChild(o); }
+    sel.value = String(getTrip().interests[pair[0]]||3);
+    sel.onchange = function(){ const trip=getTrip(); trip.interests[pair[0]]=Number(this.value); setTrip({interests:trip.interests}); };
+    lab.appendChild(sel); ints.appendChild(lab);
+  });
+  const budget = document.getElementById("w-budget");
+  budget.oninput = function(){ document.getElementById("w-budget-out").textContent = "RM " + this.value; };
+  const cityInput = document.getElementById("w-city");
+  cityInput.value = getTrip().city || "";
+  cityInput.addEventListener("focus", function(){ if(!this.value) renderCityResults(popularCities()); });
+  cityInput.addEventListener("input", function(){ renderCityResults(filterCities(this.value)); });
+  const gen = document.getElementById("w-generate");
+  gen.onclick = async function(){ collectWizard(); const ok = await generateItinerary(); if(ok){ renderRoadmap(getTrip()); showPage("roadmap"); } };
+  document.getElementById("w-sample").onclick = function(){ collectWizard(); loadSampleItinerary(); renderRoadmap(getTrip()); showPage("roadmap"); };
+  document.getElementById("w-next").onclick = function(){ wizardStep = Math.min(5, wizardStep+1); syncWizardStep(); };
+  document.getElementById("w-prev").onclick = function(){ wizardStep = Math.max(1, wizardStep-1); syncWizardStep(); };
+  document.getElementById("w-edit-inputs").onclick = function(){ showPage("plan"); };
+  syncWizardStep();
+}
+function popularCities(){ return CITY_LIST.slice(0,12); }
+function filterCities(q){
+  q = (q||"").toLowerCase();
+  if(!q) return popularCities();
+  return CITY_LIST.filter(function(c){ return c[0].toLowerCase().indexOf(q)>=0 || c[1].toLowerCase().indexOf(q)>=0; }).slice(0,12);
+}
+function renderCityResults(list){
+  const box = document.getElementById("w-city-results");
+  box.textContent = ""; box.style.display = "block";
+  list.forEach(function(c){
+    const b = el("button",{class:"chip",type:"button"}, c[0] + " · " + c[1]);
+    b.onclick = function(){
+      setTrip({city:c[0],state:c[1]});
+      document.getElementById("w-city").value = c[0];
+      renderCityBadge(); box.style.display = "none";
+    };
+    box.appendChild(b);
+  });
+  if(!list.length) box.appendChild(el("p",{class:"muted"},"No match — try a nearby town."));
+}
+function renderCityBadge(){
+  const hold = document.getElementById("w-city-badge"); hold.textContent = "";
+  const trip = getTrip();
+  if(!trip.city) return;
+  const badge = el("span",{class:"badge model"}, "Destination: " + trip.city + " (" + (trip.state||"") + ") ");
+  const clear = el("button",{class:"btn ghost",type:"button","aria-label":"Clear destination"},"✕");
+  clear.style.minHeight="32px"; clear.style.padding="4px 8px";
+  clear.onclick = function(){ setTrip({city:"",state:""}); document.getElementById("w-city").value=""; renderCityBadge(); };
+  badge.appendChild(clear); hold.appendChild(badge);
+}
+function syncWizardStep(){
+  for(var i=1;i<=5;i++){ document.getElementById("step-"+i).classList.toggle("on", i===wizardStep); }
+  const bar = document.querySelectorAll("#wizard-steps .step");
+  bar.forEach(function(s,i){ s.classList.toggle("on", i+1===wizardStep); });
+  if(wizardStep===5) renderReviewSummary();
+}
+function renderReviewSummary(){
+  const trip = getTrip(); const s = document.getElementById("w-summary"); s.textContent = "";
+  const add = function(k,v){ s.appendChild(el("p",null,k+": "+(v||"—"))); };
+  add("Trip name", trip.tripName); add("Destination", trip.city ? trip.city + ", " + trip.state : "(none chosen)");
+  add("Travellers", fmtPax(trip.travellers)); add("Dates", trip.dates.start + " to " + trip.dates.end + ", " + trip.dates.dailyStart + "-" + trip.dates.dailyEnd);
+  add("Transport", trip.transport); add("Pace", trip.pace); add("Themes", trip.themes.join(", ")||"none");
+  add("Budget", "RM " + trip.budgetPerPersonPerDay + " per person/day"); add("Diet", trip.diet);
+  add("Special requests", trip.specialRequests || "none");
+}
+function collectWizard(){
+  const trip = getTrip();
+  trip.tripName = document.getElementById("w-name").value.trim();
+  trip.hotel = { name: document.getElementById("w-hotel").value.trim(), area:"" };
+  trip.dates.start = document.getElementById("w-start").value || trip.dates.start;
+  trip.dates.end = document.getElementById("w-end").value || trip.dates.end;
+  trip.dates.dailyStart = document.getElementById("w-tstart").value || trip.dates.dailyStart;
+  trip.dates.dailyEnd = document.getElementById("w-tend").value || trip.dates.dailyEnd;
+  trip.transport = document.getElementById("w-transport").value;
+  trip.pace = document.getElementById("w-pace").value;
+  trip.budgetPerPersonPerDay = Number(document.getElementById("w-budget").value);
+  trip.diet = document.getElementById("w-diet").value;
+  trip.specialRequests = document.getElementById("w-requests").value.trim();
+  setTrip(trip);
+}
+function initSettings(){
+  const s = getSettings();
+  const sel = document.getElementById("set-model"); sel.textContent = "";
+  getModels().forEach(function(m){ const o = el("option",{value:m[1]}, m[0]); if(m[1]===(s.model||state.trip.model)) o.selected = true; sel.appendChild(o); });
+  document.getElementById("set-key").value = s.key || "";
+  document.getElementById("set-save").onclick = function(){
+    saveSettings({ key: document.getElementById("set-key").value.trim(), model: document.getElementById("set-model").value });
+    document.getElementById("set-model-badge").textContent = "Model: " + document.getElementById("set-model").value;
+    document.getElementById("set-status").textContent = "Saved";
+  };
+  if(s.model) document.getElementById("set-model-badge").textContent = "Model: " + s.model;
+}
+function initChat(){
+  const launcher = document.getElementById("chat-launcher"), panel = document.getElementById("chat-panel");
+  const log = document.getElementById("chat-log"), form = document.getElementById("chat-form");
+  const input = document.getElementById("chat-input"), suggests = document.getElementById("chat-suggests");
+  launcher.onclick = function(){ panel.classList.add("open"); input.focus(); };
+  document.getElementById("chat-close").onclick = function(){ panel.classList.remove("open"); launcher.focus(); };
+  CHAT_SUGGESTS.forEach(function(t){
+    const b = el("button",{type:"button"}, t);
+    b.onclick = function(){ input.value = t; if(form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event("submit")); };
+    suggests.appendChild(b);
+  });
+  form.addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    const text = input.value.trim(); if(!text) return;
+    input.value = "";
+    const u = el("div",{class:"msg user"}, text); log.appendChild(u);
+    const typing = el("div",{class:"msg typing"},"Assistant is typing…"); log.appendChild(typing);
+    log.scrollTop = log.scrollHeight;
+    try{
+      const reply = await askChat(text);
+      typing.textContent = reply || "(empty reply)";
+    }catch(e){ typing.textContent = e.message || "Chat failed."; typing.className = "msg"; }
+    log.scrollTop = log.scrollHeight;
+  });
+}
+function initRoadmapButtons(){
+  document.getElementById("rm-share").onclick = function(){
+    const url = shareHash(getTrip());
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url); window.prompt("Link copied. Share it:", url); }
+    else window.prompt("Copy this link:", url);
+  };
+  document.getElementById("rm-book").onclick = function(){
+    const links = buildProviderLinks(getTrip());
+    const msg = links.map(function(l){ return l[0] + ": " + l[1]; }).join("\n");
+    window.prompt("Open your hotel search on:\n\n" + msg + "\n\nPaste the provider URL to open:", links[0][1]);
+  };
+  document.getElementById("rm-edit-toggle").onclick = function(){ /* C wires edit mode here */ };
+  document.getElementById("rm-add-stop").onclick = function(){ addStop(rmCurrentDay); };
+}
+/* Boot */
+initSettings();
+initWizard();
+renderCityBadge();
+renderRoadmap(state.trip);
+initRoadmapButtons();
+initChat();
+if(state.trip.result){ showPage("roadmap"); } else { showPage("plan"); }
+subscribeTrip(function(trip){ renderRoadmap(trip); renderCityBadge(); });
+</script>
+</body>
+</html>
