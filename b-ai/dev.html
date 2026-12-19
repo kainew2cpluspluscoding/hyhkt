@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Part B dev harness (not the product)</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:16px;max-width:760px}
+  label{display:block;margin:10px 0 2px;font-weight:600}
+  input,select,button{font:inherit;min-height:44px;box-sizing:border-box;padding:6px 10px;max-width:100%}
+  input,select{width:100%}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  pre{background:#f3f4f6;padding:12px;overflow:auto;max-height:50vh;white-space:pre-wrap;overflow-wrap:anywhere}
+  small{color:#4b5563}
+</style>
+</head>
+<body>
+<h1>Part B dev harness</h1>
+<p><small>Stand-in getTrip/setTrip live in this file only. Delete them when A's state API exists. Key is saved to localStorage as <code>routeai.settings.apiKey</code>.</small></p>
+
+<label for="key">Nebius API key</label>
+<input id="key" type="password" autocomplete="off" placeholder="paste key (stored only in this browser)">
+<label for="model">Model</label>
+<select id="model"></select>
+<label for="city">City</label>
+<input id="city" value="Kuala Lumpur">
+<label for="start">Start</label>
+<input id="start" type="date" value="2026-12-19">
+<label for="end">End</label>
+<input id="end" type="date" value="2026-12-21">
+<label for="budget">Budget per person per day (RM)</label>
+<input id="budget" type="number" value="250">
+<label for="diet">Diet</label>
+<input id="diet" value="halal">
+<label for="sim">Network simulator (no real call unless "Real")</label>
+<select id="sim">
+  <option value="real">Real (uses your key)</option>
+  <option value="offline">Offline (network error)</option>
+  <option value="401">HTTP 401 (bad key)</option>
+  <option value="model">HTTP 404 model not found</option>
+  <option value="429">HTTP 429 (rate limit)</option>
+  <option value="500">HTTP 500</option>
+  <option value="truncated">Truncated JSON</option>
+  <option value="fenced">Valid JSON in code fences with prose</option>
+  <option value="empty">Empty content</option>
+  <option value="slow">Hangs until Cancel</option>
+</select>
+
+<div class="row">
+  <button id="gen" type="button">Generate</button>
+  <button id="sample" type="button">Use sample itinerary</button>
+  <button id="clear" type="button">Clear result</button>
+</div>
+
+<h2>trip.result</h2>
+<pre id="out" aria-live="polite">(none)</pre>
+
+<script>
+/* ---- stand-ins for A's state API (harness only) ---- */
+function getTrip(){ try { return JSON.parse(localStorage.getItem('routeai.trip')||'{}'); } catch(_) { return {}; } }
+function setTrip(patch){ const t = Object.assign(getTrip(), patch); localStorage.setItem('routeai.trip', JSON.stringify(t)); show(); return t; }
+</script>
+<script src="ai-region.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+AI_MODELS.forEach(m => { const o = document.createElement('option'); o.value = m.value; o.textContent = m.label; $('model').appendChild(o); });
+try { $('key').value = (JSON.parse(localStorage.getItem('routeai.settings')||'{}')).apiKey || ''; } catch(_) {}
+
+function syncInputs(){
+  localStorage.setItem('routeai.settings', JSON.stringify({ apiKey: $('key').value.trim() }));
+  setTrip({
+    city: $('city').value, state: '', dates: { start: $('start').value, end: $('end').value, dailyStart: '09:00', dailyEnd: '21:00' },
+    travellers: { infant: 0, child: 1, teen: 0, adult: 2, senior: 0 }, transport: 'public transport', pace: 'balanced',
+    themes: ['Food', 'Culture'], interests: { nature: 4, food: 5 }, budgetPerPersonPerDay: Number($('budget').value) || 0,
+    diet: $('diet').value, specialRequests: '', model: $('model').value
+  });
+}
+function show(){
+  const r = getTrip().result;
+  $('out').textContent = r ? 'model: ' + getTrip().model + '\n' + JSON.stringify(r, null, 2) : '(none)';
+}
+
+/* ---- network simulator: wraps fetch only for the Nebius endpoint ---- */
+const realFetch = window.fetch.bind(window);
+const goodJson = JSON.stringify({ tripTitle: 'Simulated', weatherSummary: 'Typical weather', weatherEmoji: '\u2600\uFE0F',
+  totalDistanceKm: '12 km', estimatedBudgetTotal: 'RM 300', days: [{ dayTitle: 'Day one', stops: [{ name: 'Petronas Twin Towers', type: 'attraction', rating: '4.5' }, { name: 'Jalan Alor', type: 'meal' }] }] });
+const reply = (status, body) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+window.fetch = function(url, init){
+  const mode = $('sim').value;
+  if (mode === 'real' || String(url).indexOf('tokenfactory.nebius.com') < 0) return realFetch(url, init);
+  switch (mode) {
+    case 'offline': return Promise.reject(new TypeError('Failed to fetch'));
+    case '401': return Promise.resolve(reply(401, { error: 'bad key' }));
+    case 'model': return Promise.resolve(reply(404, { error: 'model not found' }));
+    case '429': return Promise.resolve(reply(429, { error: 'rate' }));
+    case '500': return Promise.resolve(reply(500, 'oops'));
+    case 'truncated': return Promise.resolve(reply(200, { choices: [{ message: { content: goodJson.slice(0, 120) } }] }));
+    case 'fenced': return Promise.resolve(reply(200, { choices: [{ message: { content: 'Sure!\n```json\n' + goodJson + '\n```\nEnjoy.' } }] }));
+    case 'empty': return Promise.resolve(reply(200, { choices: [{ message: { content: null } }] }));
+    case 'slow': return new Promise((_, rej) => { init.signal.addEventListener('abort', () => { const e = new Error('aborted'); e.name = 'AbortError'; rej(e); }); });
+  }
+};
+
+$('gen').addEventListener('click', () => { syncInputs(); generateItinerary().then(t => { if (t) show(); }).catch(e => console.warn('generate failed:', e.code)); });
+$('sample').addEventListener('click', () => { syncInputs(); aiUseSample(); });
+$('clear').addEventListener('click', () => { const t = getTrip(); delete t.result; localStorage.setItem('routeai.trip', JSON.stringify(t)); show(); });
+show();
+</script>
+</body>
+</html>
