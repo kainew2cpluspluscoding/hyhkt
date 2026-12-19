@@ -55,12 +55,13 @@ Judges open demo links on their phones. Every screen is designed and tested at 3
 
 ## Demo
 
-**To run the demo:**
+**Live demo:** [https://gilded-syrniki-955fbe.netlify.app/](https://gilded-syrniki-955fbe.netlify.app/)
+
+**To run it locally:**
 
 1. Download or clone this repository
-2. Copy `config.example.js` → rename it to `config.js`
-3. Paste a [Nebius Token Factory](https://tokenfactory.nebius.com) API key into `config.js`
-4. Open `index.html` in any browser — no server needed
+2. Load the API key from `Downloads/myAPIKey.env` into the app's config
+3. Open `index.html` in any browser — no server needed
 
 **No key?** The app includes a frozen sample itinerary that demonstrates the full roadmap experience without any API call.
 
