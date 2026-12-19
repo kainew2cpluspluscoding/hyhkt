@@ -482,6 +482,120 @@
 
     .field-group { margin-bottom: 1rem; }
 
+    /* ── Muslim-mode toggle card ── */
+    .muslim-toggle-card {
+      border-radius: var(--radius);
+      border: 2px solid var(--border);
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      transition: border-color var(--transition), background var(--transition);
+      background: var(--surface);
+      text-align: left;
+      width: 100%;
+    }
+
+    .muslim-toggle-card:hover {
+      border-color: var(--brand);
+    }
+
+    .muslim-toggle-card.selected {
+      border-color: var(--brand);
+      background: var(--brand-light);
+    }
+
+    .muslim-toggle-card.selected-green {
+      border-color: #16a34a;
+      background: #f0fdf4;
+    }
+
+    .toggle-icon {
+      font-size: 2rem;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .toggle-body { flex: 1; }
+
+    .toggle-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: .2rem;
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+    }
+
+    .toggle-desc {
+      font-size: .85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .muslim-features {
+      margin-top: .6rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .35rem;
+    }
+
+    .muslim-pill {
+      font-size: .75rem;
+      font-weight: 600;
+      padding: .2rem .6rem;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .toggle-radio {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      margin-top: .15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color var(--transition);
+    }
+
+    .muslim-toggle-card.selected .toggle-radio,
+    .muslim-toggle-card.selected-green .toggle-radio {
+      border-color: var(--success);
+    }
+
+    .toggle-radio-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--success);
+      display: none;
+    }
+
+    .muslim-toggle-card.selected .toggle-radio-dot,
+    .muslim-toggle-card.selected-green .toggle-radio-dot {
+      display: block;
+    }
+
+    .muslim-info-banner {
+      display: none;
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+      border: 1.5px solid #86efac;
+      border-radius: var(--radius);
+      padding: .9rem 1.1rem;
+      margin-top: .75rem;
+      font-size: .88rem;
+      color: #15803d;
+      line-height: 1.6;
+    }
+
+    .muslim-info-banner.show { display: block; }
+    .muslim-info-banner strong { font-weight: 700; }
+
     /* ── Empty state placeholder for roadmap (C will replace) ── */
     #roadmap-page-content {
       display: flex;
@@ -973,6 +1087,63 @@
           <input type="number" id="budget-input" min="10" max="5000" value="250" step="10" placeholder="250" />
         </div>
 
+        <!-- Muslim / Non-Muslim identity -->
+        <div class="field-group">
+          <label class="field-label" id="muslim-group-label">🕌 Traveller identity</label>
+          <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:.75rem;">
+            Your choice shapes how the AI builds your itinerary — prayer times, halal dining, mosques and Islamic heritage sites for Muslim travellers; broader dining and cultural variety for everyone else.
+          </p>
+
+          <div style="display:flex;flex-direction:column;gap:.6rem;" role="radiogroup" aria-labelledby="muslim-group-label">
+
+            <button
+              class="muslim-toggle-card selected-green"
+              id="toggle-muslim"
+              role="radio"
+              aria-checked="true"
+              data-identity="muslim"
+            >
+              <div class="toggle-radio" aria-hidden="true">
+                <div class="toggle-radio-dot"></div>
+              </div>
+              <div class="toggle-icon" aria-hidden="true">🕌</div>
+              <div class="toggle-body">
+                <div class="toggle-title">Muslim traveller ☪️</div>
+                <div class="toggle-desc">The AI will build a Muslim-friendly itinerary — prayer-time-aware schedule, halal-verified restaurants only, nearby mosques &amp; surau at every stop, and Islamic cultural &amp; heritage highlights.</div>
+                <div class="muslim-features">
+                  <span class="muslim-pill">🕌 Mosques &amp; surau</span>
+                  <span class="muslim-pill">🥩 Halal-verified food</span>
+                  <span class="muslim-pill">🕐 Prayer-time slots</span>
+                  <span class="muslim-pill">📿 Islamic heritage</span>
+                  <span class="muslim-pill">🚫 Alcohol-free stops</span>
+                </div>
+              </div>
+            </button>
+
+            <button
+              class="muslim-toggle-card"
+              id="toggle-nonmuslim"
+              role="radio"
+              aria-checked="false"
+              data-identity="non-muslim"
+            >
+              <div class="toggle-radio" aria-hidden="true">
+                <div class="toggle-radio-dot"></div>
+              </div>
+              <div class="toggle-icon" aria-hidden="true">🌏</div>
+              <div class="toggle-body">
+                <div class="toggle-title">Non-Muslim traveller</div>
+                <div class="toggle-desc">The AI will suggest a diverse itinerary with the full range of Malaysian dining, nightlife, temples, churches, cultural sites and entertainment options.</div>
+              </div>
+            </button>
+
+          </div>
+
+          <div class="muslim-info-banner show" id="muslim-info-banner" aria-live="polite">
+            <strong>☪️ Muslim-friendly mode is on.</strong> Your itinerary will include Subuh-to-Isyak prayer slots, halal-certified restaurants (JAKIM / state authority certified where possible), the nearest mosque or surau at each stop, and Islamic cultural highlights like historic mosques, Islamic arts venues and heritage trails. Alcohol-serving venues will be excluded.
+          </div>
+        </div>
+
         <!-- Diet -->
         <div class="field-group">
           <label class="field-label" for="diet-select">🍽️ Dietary preference</label>
@@ -1018,6 +1189,7 @@
             <tr><td>🎯 Themes</td><td id="rev-themes">—</td></tr>
             <tr><td>💰 Budget/pax/day</td><td id="rev-budget">—</td></tr>
             <tr><td>🍽️ Diet</td><td id="rev-diet">—</td></tr>
+            <tr><td>☪️ Muslim-friendly</td><td id="rev-muslim">—</td></tr>
             <tr><td>📝 Special requests</td><td id="rev-special">—</td></tr>
             <tr><td>🤖 Model</td><td id="rev-model">—</td></tr>
           </tbody>
@@ -1084,7 +1256,8 @@
       themes: [],
       interests: { nature: 3, food: 3, culture: 3, adventure: 3 },
       budgetPerPersonPerDay: 250,
-      diet: 'none',
+      diet: 'halal',
+      muslimFriendly: true,   // true = Muslim traveller; false = non-Muslim
       specialRequests: '',
       model: 'openai/gpt-oss-120b',
       result: null
@@ -1212,6 +1385,14 @@
     /**
      * generateItinerary() — called by the Generate button.
      * Owned by B. This stub shows an error card until B's region is merged.
+     *
+     * When trip.muslimFriendly === true, B's prompt must include:
+     *  - Only halal-certified restaurants (JAKIM / state authority certified)
+     *  - Prayer-time aware scheduling: Subuh, Zohor, Asar, Maghrib, Isyak slots
+     *  - Nearest mosque or surau listed at every stop
+     *  - Islamic cultural & heritage highlights (historic mosques, Islamic arts venues)
+     *  - No alcohol-serving venues
+     * When trip.muslimFriendly === false, include the full range of dining & entertainment.
      */
     function generateItinerary() {
       const trip     = getTrip();
@@ -1372,13 +1553,18 @@
             culture:   parseInt(document.getElementById('interest-culture').value,   10),
             adventure: parseInt(document.getElementById('interest-adventure').value, 10)
           };
+          const muslimFriendly = document.getElementById('toggle-muslim').getAttribute('aria-checked') === 'true';
+          // If Muslim mode is on and diet hasn't been manually changed away from halal, keep halal
+          const dietEl = document.getElementById('diet-select');
+          if (muslimFriendly && dietEl.value === 'none') dietEl.value = 'halal';
           setTrip({
             transport:           _getRadioChip('transport-group'),
             pace:                _getRadioChip('pace-group'),
             themes:              _getCheckChips('themes-group'),
             interests,
             budgetPerPersonPerDay: parseFloat(document.getElementById('budget-input').value) || 250,
-            diet:                 document.getElementById('diet-select').value,
+            diet:                 dietEl.value,
+            muslimFriendly,
             specialRequests:      document.getElementById('special-requests').value.trim()
           });
           break;
@@ -1423,6 +1609,7 @@
       _setText('rev-themes',     t.themes.length ? t.themes.join(', ') : 'None');
       _setText('rev-budget',     'MYR ' + (t.budgetPerPersonPerDay || '—'));
       _setText('rev-diet',       t.diet === 'none' ? 'No restriction' : (t.diet || '—'));
+      _setText('rev-muslim',     t.muslimFriendly ? '☪️ Yes — halal dining, prayer slots, mosques & Islamic heritage' : '🌏 No — full dining & entertainment variety');
       _setText('rev-special',    t.specialRequests || 'None');
       _setText('rev-model',      t.model || '—');
     }
@@ -1469,6 +1656,38 @@
         const display = document.getElementById('count-' + key);
         if (display) display.textContent = val;
       });
+    }
+
+    // ── Muslim / Non-Muslim toggle logic ─────────────────────────
+
+    function _bindMuslimToggle() {
+      const muslimBtn    = document.getElementById('toggle-muslim');
+      const nonMuslimBtn = document.getElementById('toggle-nonmuslim');
+      const infoBanner   = document.getElementById('muslim-info-banner');
+      const dietSelect   = document.getElementById('diet-select');
+
+      function _selectIdentity(isMuslim) {
+        muslimBtn.classList.toggle('selected-green', isMuslim);
+        muslimBtn.classList.toggle('selected', false);
+        muslimBtn.setAttribute('aria-checked', isMuslim ? 'true' : 'false');
+
+        nonMuslimBtn.classList.toggle('selected', !isMuslim);
+        nonMuslimBtn.classList.toggle('selected-green', false);
+        nonMuslimBtn.setAttribute('aria-checked', isMuslim ? 'false' : 'true');
+
+        infoBanner.classList.toggle('show', isMuslim);
+
+        // Auto-set diet to halal when Muslim is chosen;
+        // reset to 'none' when switching away (only if still on halal)
+        if (isMuslim && dietSelect.value === 'none') {
+          dietSelect.value = 'halal';
+        } else if (!isMuslim && dietSelect.value === 'halal') {
+          dietSelect.value = 'none';
+        }
+      }
+
+      muslimBtn.addEventListener('click',    () => _selectIdentity(true));
+      nonMuslimBtn.addEventListener('click', () => _selectIdentity(false));
     }
 
     // ── Chip toggle logic ────────────────────────────────────────
@@ -1585,6 +1804,19 @@
       document.getElementById('budget-input').value      = t.budgetPerPersonPerDay || 250;
       document.getElementById('diet-select').value       = t.diet || 'none';
       document.getElementById('special-requests').value  = t.specialRequests || '';
+
+      // Muslim toggle
+      const isMuslim = t.muslimFriendly !== false; // default true
+      const muslimBtn    = document.getElementById('toggle-muslim');
+      const nonMuslimBtn = document.getElementById('toggle-nonmuslim');
+      const infoBanner   = document.getElementById('muslim-info-banner');
+      if (muslimBtn && nonMuslimBtn) {
+        muslimBtn.classList.toggle('selected-green', isMuslim);
+        muslimBtn.setAttribute('aria-checked', isMuslim ? 'true' : 'false');
+        nonMuslimBtn.classList.toggle('selected', !isMuslim);
+        nonMuslimBtn.setAttribute('aria-checked', isMuslim ? 'false' : 'true');
+        if (infoBanner) infoBanner.classList.toggle('show', isMuslim);
+      }
     }
 
     // ── Restore settings ──────────────────────────────────────────
@@ -1606,6 +1838,7 @@
       _bindCounters();
       _bindChips();
       _bindSliders();
+      _bindMuslimToggle();
 
       // If a hash trip has a result, go straight to roadmap
       const hashTrip = _readHash();
