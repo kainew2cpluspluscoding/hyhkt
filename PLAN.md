@@ -66,6 +66,19 @@ Rules that come with the shape:
 2. **Roadmap** — trip banner (title, dates, travellers, transport, city, Share, Edit Inputs, Book hotel), weather banner, stat cards (stops, days, distance, budget, model), day tabs, vertical timeline with numbered dots, colour blocks, connectors between stops, and per-stop card content.
 3. **Floating chatbox** — bottom-right assistant with quick-suggestion chips and a typing indicator.
 
+## Mobile compatibility (phone-first, applies to every slice)
+Judges open the demo link on a phone, so every region ships against these rules and no slice counts as done until its screens pass them:
+- `<meta name="viewport" content="width=device-width, initial-scale=1">` in A's shell from the first commit; no horizontal scroll at 320px anywhere.
+- One column below 768px: wizard steps stack, timeline stays single-column, stat cards wrap 2-up then 1-up, day tabs become a horizontally scrollable row with scroll-snap and the active tab centred.
+- Tap targets about 44px: wizard chips and counters, day tabs, connector labels, edit/delete/move buttons, chatbox launcher and send button.
+- Inputs at 16px font size or larger so iOS does not zoom on focus; date and time inputs use native pickers, not custom widgets.
+- Modals and the share sheet become full-screen bottom sheets below 640px, closable with a visible X and the back gesture; focus trapping still applies.
+- Chatbox opens as a near-full-screen panel on small widths, quick-suggestion chips wrap, the input bar stays above the on-screen keyboard.
+- Sticky nav collapses to a compact bar with safe-area insets (`viewport-fit=cover`, `env(safe-area-inset-*)`) for notched phones.
+- Motion respects the reduced-motion setting; gradients and colour blocks never carry meaning on their own (emoji plus label).
+- Print styles still apply: nav, chatbox and modals hidden, stop cards unbroken.
+- Proof, not assumption: each owner opens their screens on a real phone (or 375px device mode) before merging; the 12:30 skeleton checkpoint is checked on a phone before it is called live.
+
 ## Ownership (vertical slices, one owner each)
 
 | Member | Slice | Owns |
@@ -81,13 +94,13 @@ Each slice can be demoed alone against the shared trip object.
 Real booking or payment (links only), live weather data, accounts or a backend, anything outside the single HTML file.
 
 ## Must / Should / Could
-- **Must** (A + B + C): wizard end to end, generate with loading overlay and error card, timeline with day tabs and stat cards, sample-itinerary replay.
+- **Must** (A + B + C): wizard end to end, generate with loading overlay and error card, timeline with day tabs and stat cards, sample-itinerary replay — every Must screen passing the mobile rules above at 375px.
 - **Should** (C + D): edit mode, share modal with working hash links, chatbox, hotel picker and provider deep links.
 - **Could**: add-a-stop modal, print/PDF, connector polish, growing the city list past the popular ~30, provider-chip refinements.
 
 ## Checkpoints (submission closes 15:30)
 - 10:45 — scope fixed (this file read by all four; any change to the trip object requires saying so out loud first)
-- 12:30 — skeleton live on the public link, every screen reachable with hard-coded sample data
+- 12:30 — skeleton live on the public link, every screen reachable with hard-coded sample data and checked on a phone
 - 13:50 — core real: a real Nebius generation renders the timeline
 - 14:45 — feature freeze; only fixes
 - 14:50 — first submission, after a preview and a yes from the team
