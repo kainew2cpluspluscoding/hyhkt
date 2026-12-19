@@ -1,0 +1,2 @@
+# Local config — holds the API key. Never commit this.
+config.js
