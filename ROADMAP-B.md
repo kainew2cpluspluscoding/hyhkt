@@ -20,9 +20,9 @@ B reads the shared trip object via `getTrip()` and writes `trip.result` via `set
 
 - Endpoint: `https://api.tokenfactory.nebius.com/v1/chat/completions`, header `Authorization: Bearer <key>`, `Content-Type: application/json`.
 - Key comes only from `localStorage` `routeai.settings` (set by A's settings banner). Never hard-coded, never committed, never logged, never put in the URL hash or in an error message.
-- `max_tokens`: 6000.
+- `max_tokens`: 16000, plus `reasoning_effort: "low"`. A live test with 6000 cut the JSON off, because GPT-OSS and DeepSeek spend part of the budget on hidden reasoning. PLAN.md says 6000; tell the team it changed.
 - Trip length is `dates.start` to `dates.end` inclusive, capped at 7 days. If the dates span more, generate the first 7 days and tell the user in the UI (not silently).
-- Non-streaming request; one response is parsed as a whole.
+- Non-streaming request; one response is parsed as a whole. A request that has not answered after 120 seconds is aborted and shown as a timeout error. A response with `finish_reason: "length"` is treated as cut off and shown as an invalid-response error.
 - Model IDs come from the table below. Read `trip.model`; if empty, use the default.
 
 | Dropdown label | `model` value |
@@ -50,6 +50,8 @@ The prompt must include, read from the trip object:
 - budget per person per day, and the diet (for example halal)
 - special requests
 - hotel name and area, when set, so Day 1 starts and the last day ends sensibly
+- `trip.muslimFriendly` (A's contract in MEMBER-A-TODO.md). Anything other than an explicit `false` counts as on. When on, the prompt requires: halal restaurants only (JAKIM or state-authority certified where possible), the prayer times (Subuh, Zohor, Asar, Maghrib, Isyak) inside the daily window added as short `rest` stops, the nearest mosque or surau named in every stop's `tip`, Islamic heritage and culture highlights, and no alcohol-serving venues. When `false`, it asks for the full range of Malaysian dining, culture and entertainment.
+- `diet` is sent only when it is not `"none"` (A's value for "No restriction").
 
 The prompt must demand:
 
@@ -67,11 +69,11 @@ The prompt must demand:
 - Strip code fences, then take the substring from the first `{` to the last `}`, then `JSON.parse`.
 - Build `trip.result` from an allowlist: copy only the fields named in the PLAN.md data shape and drop everything else the model sent.
 - Missing fields get defaults, never `undefined`: at result level, empty strings for `tripTitle`, `weatherSummary`, `weatherEmoji`; at day level, `dayTitle` as an empty string; at stop level, empty strings for text, `0` for numbers, `[]` for `tags`, a type-based fallback emoji and a default `colorGradient`.
-- Numeric fields (`totalDistanceKm`, `estimatedBudgetTotal`, `durationHours`, `rating`) are coerced with `Number()`; anything that is not a finite number becomes `0`. Models often return `"RM 250"` or `"3 hours"` as strings.
+- Numeric fields (`totalDistanceKm`, `estimatedBudgetTotal`, `durationHours`, `rating`) are read as numbers. A real number is kept. For a string, the first number in it is used (`"RM 1,250"` becomes 1250, `"2 hours"` becomes 2). Anything else becomes `0`. `rating` is clamped to 0 to 5 and `durationHours` to 0 to 24.
 - Unknown `type` values become `attraction`.
 - Ignore any URL field the model returns. Nothing model-supplied is ever stored as a link.
 - Validation passes only if: the parsed value is an object, `days` is a non-empty array, and each day's `stops` is an array. A day with a missing `stops` gets `[]`, and an empty `stops[]` is allowed, because C renders an "Add a stop" state for it. If every day has zero stops, validation fails.
-- Day numbers are renumbered 1..n in order; days beyond 7 are dropped.
+- Day numbers are renumbered 1..n in order; days beyond 7, or beyond the number of days requested, are dropped.
 - On validation failure: do not write to `trip.result`, show the error card, and keep the previous result if one exists.
 - Write to `trip.result` through `setTrip` only once, after validation. Never write a half-parsed result.
 - Treat all model text as untrusted data. B never inserts it into the page with `innerHTML`; C renders it with `textContent`.
@@ -98,12 +100,12 @@ The prompt must demand:
 
 - Overlay blocks interaction, shows a progress message and the model name, has a Cancel button, and is announced to screen readers (`role="status"` or `aria-live="polite"`).
 - Cancel aborts the request and closes the overlay. The user stays on the Plan page with the wizard state intact. A cancel is not an error: no error card is shown.
-- Error card is tagged `[ai]` in its title, shows a plain-language reason, never shows the key or the raw response body, and offers: Retry, Try fast model, Use sample itinerary.
+- Error card is tagged `[ai]` in its title, shows a plain-language reason, never shows the key or the raw response body, and offers the actions that make sense for the error: Retry, Try fast model, Use sample itinerary (not offered for missing city or dates), and always a visible Close button. Retry is not offered for a missing key, a rejected key or a missing city or dates.
 - Colour is never the only signal: the error card has an icon and a text label.
 
 ## State rules
 
-- `generateItinerary()` is the only function other regions call. It returns a promise that resolves when `trip.result` is written (or rejects after the error card is shown). PLAN.md lists `renderRoadmap(trip)` in the state API but does not say who calls it after generation. Agree with A and C before building: either B calls it on success, or A's Generate handler does. Do not call it from both.
+- `generateItinerary()` is the only function other regions call. It resolves with the updated trip on success and with `null` on cancel or after an error (the error card has already been shown, and the code is kept in `aiLastError`). It never rejects, because A's Generate button calls it and ignores the result, so a rejection would be an unhandled promise error. A second call while one is running returns the same promise and sends no new request. B calls `renderRoadmap(getTrip())` itself after a successful generation or sample replay (A's Generate handler does not), so A's handler needs no change. If A later adds its own call, remove one of the two.
 - B writes `trip.result` and nothing else, except `trip.model` if the fallback ladder switches models (and says so in the UI). PLAN.md does not give B ownership of `trip.model`, and A's settings banner shows the model badge, so confirm with A that a model switch by B updates the badge.
 - A successful generation survives a reload (localStorage via `setTrip`).
 - Sample replay goes through the same parse, default and validate path as a real response, then writes `trip.result` through `setTrip`, so downstream screens cannot tell the difference.
@@ -155,3 +157,23 @@ Each step down is visible to the user (a short notice), never silent.
 ## Out of scope for B
 
 Wizard, settings banner and storage (A); roadmap rendering, edit mode, share (C); chatbox and hotel links (D). If a hook you need is missing from the state API (`getTrip()`, `setTrip(patch)`, `renderRoadmap(trip)`), ask the owner to add it; do not reach into another region.
+
+## Where the code lives
+
+- `b-ai/ai-region.js`: the single source of B's code (the whole `/* @owner B: ai */` region).
+- `index.html` (from A's branch, merged into `AIbuild`): B's region sits in A's `@owner B: ai` placeholder. After editing `ai-region.js`, run `node b-ai/inject.js` to refresh it. The script touches only B's region and keeps the file's BOM and CRLF line endings.
+- A's `generateItinerary()` stub is still in A's state block. B's function is declared later in the same script, so it wins. A can delete the stub; B must not edit A's block.
+- `b-ai/dev.html`: a throwaway page with stand-in `getTrip` and `setTrip` and a network simulator. It is no longer needed once `index.html` runs.
+- `b-ai/test.js`: `node b-ai/test.js` runs the parser, validator, prompt, sample and HTTP-mapping checks with no browser.
+- Key: A's Settings banner is now hidden. On every page load A's `_restoreSettings` copies `window.ROUTEAI_CONFIG` (from the git-ignored `config.js`, template `config.example.js`) into `routeai.settings` as `{ apiKey, model }`. B reads `apiKey` from there. The `.env` import is an alternative when there is no `config.js`.
+
+## Importing the key from a .env file
+
+The browser cannot read a path on disk by itself, so the user picks the file once.
+
+- When Generate finds no key (or Nebius rejects the key), B's error card shows **Import key from .env file**. The user chooses their key file, B reads it in the browser, saves the key to `routeai.settings.apiKey` (the same place A's Save button writes), and starts the generation again.
+- `aiParseEnvKey(text)` accepts `NAME=value` lines (optional `export`, quotes, `#` comments, CRLF, BOM). It prefers `NEBIUS_API_KEY`, `NEBIUS_KEY`, `API_KEY`, otherwise a single unnamed entry, otherwise a file that contains only the key. A value shorter than 20 characters or containing spaces is rejected.
+- The key is never shown, logged, put in the trip object or the URL hash, or included in a notice. The notice names only the file.
+- B also copies the key into A's `#api-key-input` field. Without that, pressing A's Save later would overwrite the stored key with an empty box. This is the one place B touches A's DOM; tell A.
+- Files over 20 KB are refused. A file with no key gives a message naming the file and saves nothing.
+- Never commit the `.env` file. Keep it outside the repo.
