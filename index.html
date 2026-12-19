@@ -123,6 +123,7 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       flex-shrink: 1;
+      display: none; /* hidden — model set via config.js */
     }
 
     /* ── Page containers ── */
@@ -739,29 +740,19 @@
       <h1 class="page-title">Plan your trip ✈️</h1>
       <p class="page-subtitle">Answer a few questions and RouteAI builds your itinerary.</p>
 
-      <!-- ── Settings banner ── -->
+      <!-- ── Settings banner (hidden — key loaded from config.js) ── -->
       <!-- @owner A: shell -->
-      <section id="settings-banner" aria-label="API settings">
+      <!-- Hidden inputs kept so the rest of the JS contract (getSettings, saveSettings) works unchanged -->
+      <section id="settings-banner" aria-label="API settings" style="display:none;" aria-hidden="true">
         <div class="settings-header">
           <span class="settings-title">⚙️ Settings</span>
           <span class="saved-badge" id="saved-badge" aria-live="polite">✅ Saved</span>
         </div>
-
         <div class="settings-fields">
           <div class="field-group" style="margin-bottom:0">
             <label class="field-label" for="api-key-input">Nebius API Key</label>
-            <input
-              type="password"
-              id="api-key-input"
-              placeholder="sk-..."
-              autocomplete="off"
-              aria-describedby="api-key-hint"
-            />
-            <span id="api-key-hint" style="font-size:.78rem;color:var(--text-muted);display:block;margin-top:.25rem;">
-              Stored locally only — never sent to our servers.
-            </span>
+            <input type="password" id="api-key-input" placeholder="sk-..." autocomplete="off" />
           </div>
-
           <div class="field-group" style="margin-bottom:0">
             <label class="field-label" for="model-select">AI Model</label>
             <select id="model-select" aria-label="Select AI model">
@@ -775,10 +766,7 @@
               <option value="google/gemma-3-27b-it">Gemma 3 27B (fallback)</option>
             </select>
           </div>
-
-          <button class="btn btn-primary" id="save-settings-btn" style="align-self:end">
-            💾 Save
-          </button>
+          <button class="btn btn-primary" id="save-settings-btn" style="align-self:end">💾 Save</button>
         </div>
       </section>
 
@@ -1235,6 +1223,12 @@
     <div class="spinner" aria-hidden="true"></div>
     <div class="loading-text">✨ Generating your itinerary…</div>
   </div>
+
+  <!-- config.js is gitignored and holds the API key locally.
+       It sets window.ROUTEAI_CONFIG = { apiKey, model }.
+       If the file is missing (e.g. a fresh clone), the app still runs
+       and will show an error only when the user clicks Generate. -->
+  <script src="config.js" onerror="console.info('[shell] config.js not found — add your key via config.js (see config.example.js)')"></script>
 
   <script>
     /* ============================================================
@@ -1822,11 +1816,18 @@
     // ── Restore settings ──────────────────────────────────────────
 
     function _restoreSettings() {
+      // Load key + model from config.js (window.ROUTEAI_CONFIG) first,
+      // then fall back to anything already in localStorage.
+      const cfg = (typeof window.ROUTEAI_CONFIG !== 'undefined') ? window.ROUTEAI_CONFIG : null;
+      if (cfg && cfg.apiKey && cfg.apiKey !== 'PASTE_YOUR_NEBIUS_API_KEY_HERE') {
+        saveSettings(cfg.apiKey, cfg.model || 'openai/gpt-oss-120b');
+      }
+      // Sync hidden inputs so the rest of the JS contract stays intact
       const s = getSettings();
-      const keyInput   = document.getElementById('api-key-input');
-      const modelSel   = document.getElementById('model-select');
-      if (keyInput && s.apiKey)  keyInput.value  = s.apiKey;
-      if (modelSel && s.model)   modelSel.value  = s.model;
+      const keyInput = document.getElementById('api-key-input');
+      const modelSel = document.getElementById('model-select');
+      if (keyInput && s.apiKey) keyInput.value = s.apiKey;
+      if (modelSel && s.model)  modelSel.value  = s.model;
       _updateModelBadge(s.model || 'openai/gpt-oss-120b');
     }
 
