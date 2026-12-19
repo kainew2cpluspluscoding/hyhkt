@@ -87,6 +87,54 @@
 
 ---
 
+## Muslim / Non-Muslim traveller identity (new feature)
+
+This feature lives entirely inside your wizard slice (Step 4) and the shared trip object.
+
+### What it does
+When a user selects **Muslim traveller**, the AI (Member B) must generate a Muslim-friendly itinerary. When they select **Non-Muslim traveller**, the AI generates a broad Malaysian itinerary with no restrictions.
+
+### UI — Step 4 addition (already built in `index.html`)
+
+- [ ] Two large selectable cards placed before the Diet field, inside a `radiogroup`:
+  - **🕌 Muslim traveller** — default selected (green highlight). Feature pills: Mosques & surau · Halal-verified food · Prayer-time slots · Islamic heritage · Alcohol-free stops.
+  - **🌏 Non-Muslim traveller** — switches to full dining and entertainment variety.
+- [ ] Green info banner below the cards (visible only when Muslim is selected) explaining what the AI will produce: JAKIM-certified halal restaurants, Subuh-to-Isyak prayer slots, nearest mosque/surau per stop, Islamic heritage highlights, no alcohol-serving venues.
+- [ ] Tap targets ≥ 44px; cards stack to full width on mobile; readable at 320px.
+- [ ] Switching to Muslim → diet field auto-sets to `halal` (if it was on "No restriction").
+- [ ] Switching to Non-Muslim → diet field resets to "No restriction" (if it was still on `halal`).
+
+### Trip object change
+
+- [ ] Add `muslimFriendly: true` to `TRIP_DEFAULTS` (defaults to Muslim-on).
+- [ ] Persist `muslimFriendly` via `setTrip()` → saved to `localStorage` and URL hash.
+- [ ] Restore toggle state correctly on page reload and when a share link is opened.
+
+### Review step (Step 5)
+
+- [ ] Add row `☪️ Muslim-friendly` to the review table.
+  - Muslim on → `☪️ Yes — halal dining, prayer slots, mosques & Islamic heritage`
+  - Muslim off → `🌏 No — full dining & entertainment variety`
+
+### Contract for Member B (AI prompt builder)
+
+When `trip.muslimFriendly === true`, B's prompt **must** include:
+- Only halal-certified restaurants (JAKIM / state authority certified where possible)
+- Prayer-time-aware scheduling: Subuh, Zohor, Asar, Maghrib, Isyak slots built into the day
+- Nearest mosque or surau listed at every stop
+- Islamic cultural & heritage highlights (historic mosques, Islamic arts venues, heritage trails)
+- No alcohol-serving venues included
+
+When `trip.muslimFriendly === false`, B uses the full range of Malaysian dining and entertainment.
+
+### Mobile rules (same as the rest of your slice)
+
+- [ ] Cards no horizontal scroll at 320px; full-width on small screens.
+- [ ] `prefers-reduced-motion` respected for any card selection animation.
+- [ ] Colour is never the only indicator — emoji + label always present on the cards.
+
+---
+
 ## Integration duties (you are the day integrator)
 
 - [ ] At each checkpoint, merge remaining branches into `main`
