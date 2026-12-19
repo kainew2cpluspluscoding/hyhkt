@@ -29,25 +29,25 @@
 
 ---
 
-## Settings banner (top of Plan Trip page)
+## API key setup (replaces Settings banner)
 
-- [ ] API key input field — stored in `localStorage` under `routeai.settings`, never hard-coded or committed
-- [ ] Model dropdown with these options (label → `model` value):
+The Settings banner (API key input + model dropdown) has been **removed from the UI**. The key is loaded silently via a gitignored `config.js` file instead.
 
-  | Label | Value |
-  |-------|-------|
-  | GPT-OSS 120B (default) | `openai/gpt-oss-120b` |
-  | DeepSeek V4.1 Flash (fast) | `deepseek-ai/DeepSeek-V4.1-Flash-1017-fast` |
-  | DeepSeek V4.1 Flash | `deepseek-ai/DeepSeek-V4.1-Flash-1017` |
-  | Qwen3 30B A3B | `Qwen/Qwen3-30B-A3B-Instruct-2507` |
-  | Kimi K3 | `moonshotai/Kimi-K3` |
-  | GLM 5.3 | `zai-org/GLM-5.3` |
-  | GLM 5.3 Flash | `zai-org/GLM-5.3-Flash` |
-  | Gemma 3 27B (fallback) | `google/gemma-3-27b-it` |
+- [x] ~~Settings banner~~ — removed from the page
+- [ ] Create `config.js` locally (gitignored, never committed) with your Nebius API key:
+  ```js
+  window.ROUTEAI_CONFIG = {
+    apiKey: "YOUR_NEBIUS_KEY_HERE",
+    model:  "openai/gpt-oss-120b"
+  };
+  ```
+- [ ] `config.example.js` is committed as a template — teammates copy it to `config.js` and fill in their own key
+- [ ] On page load, `_restoreSettings()` reads `window.ROUTEAI_CONFIG` and silently saves the key to `localStorage` under `routeai.settings`
+- [ ] Member B's `generateItinerary()` reads the key from `localStorage` via `getSettings()` — no changes needed on B's side
+- [ ] The AI model is fixed to `openai/gpt-oss-120b` by default (can be changed in `config.js`)
+- [ ] If `config.js` is missing, the app still loads — an error only appears when Generate is clicked
 
-- [ ] Save button
-- [ ] "Saved" status indicator
-- [ ] Model badge (shows currently selected model)
+> **Share the key with teammates** privately (WhatsApp / Telegram). Never send it over GitHub.
 
 ---
 
