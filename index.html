@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>RouteAI — Plan your Malaysia trip</title>
+
+  <style>
+    /* ============================================================
+       @owner A: shell-styles
+       ============================================================ */
+
+    /* ── Reset & tokens ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand:       #2563eb;
+      --brand-dark:  #1d4ed8;
+      --brand-light: #eff6ff;
+      --accent:      #f59e0b;
+      --success:     #16a34a;
+      --danger:      #dc2626;
+      --surface:     #ffffff;
+      --surface-2:   #f8fafc;
+      --border:      #e2e8f0;
+      --text:        #1e293b;
+      --text-muted:  #64748b;
+      --radius:      12px;
+      --radius-sm:   8px;
+      --shadow:      0 1px 4px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+      --nav-h:       56px;
+      --transition:  .18s ease;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --surface:    #0f172a;
+        --surface-2:  #1e293b;
+        --border:     #334155;
+        --text:       #f1f5f9;
+        --text-muted: #94a3b8;
+        --brand-light:#1e3a8a;
+      }
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--surface-2);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-top: var(--nav-h);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      overflow-x: hidden;
+    }
+
+    /* ── Sticky nav ── */
+    nav#main-nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--nav-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1rem;
+      padding-left:  calc(1rem + env(safe-area-inset-left,  0px));
+      padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+      z-index: 1000;
+      gap: .75rem;
+    }
+
+    .nav-brand {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--brand);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: .25rem;
+    }
+
+    .nav-tab {
+      padding: .4rem .9rem;
+      border-radius: 999px;
+      border: none;
+      background: none;
+      font-size: .9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+      white-space: nowrap;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-tab.active,
+    .nav-tab:hover {
+      background: var(--brand-light);
+      color: var(--brand);
+    }
+
+    .nav-model-badge {
+      font-size: .72rem;
+      background: var(--brand-light);
+      color: var(--brand);
+      padding: .2rem .6rem;
+      border-radius: 999px;
+      font-weight: 600;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex-shrink: 1;
+    }
+
+    /* ── Page containers ── */
+    .page {
+      display: none;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem;
+      padding-left:  calc(1rem + env(safe-area-inset-left,  0px));
+      padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+    }
+
+    .page.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .4rem;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: .6rem 1.2rem;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      min-width: 44px;
+      transition: background var(--transition), transform .08s;
+    }
+
+    .btn:active { transform: scale(.97); }
+
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover { background: var(--brand-dark); }
+
+    .btn-outline {
+      background: none;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--brand); color: var(--brand); }
+
+    .btn-sm { padding: .35rem .8rem; font-size: .88rem; min-height: 36px; }
+    .btn-full { width: 100%; }
+
+    /* ── Form elements ── */
+    label.field-label {
+      display: block;
+      font-size: .88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: .35rem;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    input[type="time"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      font-size: 1rem;         /* ≥16px prevents iOS zoom */
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: .55rem .75rem;
+      outline: none;
+      transition: border-color var(--transition);
+      min-height: 44px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--brand);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* ── Chip / toggle group ── */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      padding: .4rem .9rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: .9rem;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 44px;
+      transition: all var(--transition);
+      user-select: none;
+    }
+
+    .chip.selected {
+      background: var(--brand-light);
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    /* ── Counter ── */
+    .counter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .5rem 0;
+      border-bottom: 1px solid var(--border);
+      gap: .5rem;
+    }
+
+    .counter-row:last-child { border-bottom: none; }
+
+    .counter-info { flex: 1; }
+    .counter-label { font-size: 1rem; font-weight: 500; }
+    .counter-sublabel { font-size: .8rem; color: var(--text-muted); }
+
+    .counter-controls {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    .counter-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      font-size: 1.3rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .counter-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .counter-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .counter-value { font-size: 1.1rem; font-weight: 700; min-width: 28px; text-align: center; }
+
+    /* ── Slider ── */
+    .slider-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: .75rem;
+      margin-bottom: .75rem;
+    }
+
+    .slider-label { font-size: .95rem; font-weight: 500; }
+    .slider-value {
+      font-size: .9rem;
+      font-weight: 700;
+      color: var(--brand);
+      min-width: 28px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brand);
+      height: 6px;
+      cursor: pointer;
+      min-height: unset;
+      border: none;
+      padding: 0;
+    }
+
+    /* ── Wizard progress bar ── */
+    .wizard-progress {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .wizard-progress::-webkit-scrollbar { display: none; }
+
+    .wiz-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .3rem;
+      min-width: 56px;
+      position: relative;
+    }
+
+    .wiz-step:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: calc(-50% + 4px);
+      right: calc(50% + 20px);
+      height: 2px;
+      background: var(--border);
+      transition: background var(--transition);
+    }
+
+    .wiz-step.done::before,
+    .wiz-step.active::before { background: var(--brand); }
+
+    .wiz-dot {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all var(--transition);
+      z-index: 1;
+      flex-shrink: 0;
+    }
+
+    .wiz-step.done .wiz-dot {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .wiz-step.active .wiz-dot {
+      border-color: var(--brand);
+      color: var(--brand);
+      box-shadow: 0 0 0 4px var(--brand-light);
+    }
+
+    .wiz-step-label {
+      font-size: .7rem;
+      color: var(--text-muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .wiz-step.active .wiz-step-label { color: var(--brand); font-weight: 600; }
+
+    /* ── Wizard panels ── */
+    .wizard-panel { display: none; }
+    .wizard-panel.active { display: block; }
+
+    .wizard-nav {
+      display: flex;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-top: 1.25rem;
+    }
+
+    /* ── Review table ── */
+    .review-table { width: 100%; border-collapse: collapse; }
+    .review-table td {
+      padding: .55rem .4rem;
+      border-bottom: 1px solid var(--border);
+      font-size: .95rem;
+      vertical-align: top;
+    }
+    .review-table td:first-child {
+      font-weight: 600;
+      color: var(--text-muted);
+      width: 42%;
+    }
+
+    /* ── Settings banner ── */
+    #settings-banner {
+      background: linear-gradient(135deg, var(--brand-light) 0%, var(--surface) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: .75rem;
+      gap: .5rem;
+    }
+
+    .settings-title {
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+    }
+
+    .settings-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: .75rem;
+      align-items: end;
+    }
+
+    .saved-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--success);
+      background: #dcfce7;
+      padding: .2rem .6rem;
+      border-radius: 999px;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+
+    .saved-badge.show { opacity: 1; }
+
+    /* ── Page title ── */
+    .page-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: .25rem;
+    }
+
+    .page-subtitle {
+      color: var(--text-muted);
+      font-size: .95rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: .9rem;
+    }
+
+    .field-group { margin-bottom: 1rem; }
+
+    /* ── Empty state placeholder for roadmap (C will replace) ── */
+    #roadmap-page-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 3rem 1rem;
+      gap: 1rem;
+    }
+
+    .empty-icon { font-size: 3.5rem; }
+    .empty-title { font-size: 1.3rem; font-weight: 700; }
+    .empty-body { color: var(--text-muted); font-size: .95rem; max-width: 320px; }
+
+    /* ── Loading overlay ── */
+    #loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    #loading-overlay.show { display: flex; }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner { animation: none; border-top-color: #fff; }
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text { color: #fff; font-weight: 600; font-size: 1rem; }
+
+    /* ── Error card ── */
+    .error-card {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      color: var(--danger);
+      font-size: .95rem;
+      margin-bottom: 1rem;
+    }
+
+    .error-card.show { display: block; }
+
+    /* ── Responsive ── */
+    @media (max-width: 767px) {
+      .settings-fields {
+        grid-template-columns: 1fr;
+      }
+
+      .page { padding: 1rem .75rem; }
+
+      .wizard-nav { flex-direction: row; }
+    }
+
+    @media (max-width: 479px) {
+      .nav-model-badge { display: none; }
+    }
+
+    /* ── Print styles ── */
+    @media print {
+      nav#main-nav,
+      #chatbox,
+      .modal-overlay,
+      #settings-banner,
+      .wizard-progress,
+      .wizard-nav,
+      #loading-overlay { display: none !important; }
+
+      body { padding-top: 0; }
+      .card { box-shadow: none; break-inside: avoid; }
+      .page { max-width: 100%; }
+    }
+
+    /* ============================================================
+       @owner C: roadmap-styles   (placeholder — C fills this in)
+       ============================================================ */
+
+    /* ============================================================
+       @owner D: chat-styles      (placeholder — D fills this in)
+       ============================================================ */
+
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       @owner A: shell — sticky nav
+       ============================================================ -->
+  <nav id="main-nav" role="navigation" aria-label="Main navigation">
+    <a class="nav-brand" href="#" aria-label="RouteAI home">
+      <span aria-hidden="true">🗺️</span> RouteAI
+    </a>
+
+    <div class="nav-tabs" role="tablist">
+      <button
+        class="nav-tab active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="plan-page"
+        id="tab-plan"
+        data-page="plan"
+      >✏️ Plan Trip</button>
+      <button
+        class="nav-tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="roadmap-page"
+        id="tab-roadmap"
+        data-page="roadmap"
+      >📍 Roadmap</button>
+    </div>
+
+    <span class="nav-model-badge" id="nav-model-badge" aria-label="Active model">GPT-OSS 120B</span>
+  </nav>
+
+  <!-- ============================================================
+       @owner A: shell — Plan Trip page
+       ============================================================ -->
+  <main>
+    <div class="page active" id="plan-page" role="tabpanel" aria-labelledby="tab-plan">
+
+      <h1 class="page-title">Plan your trip ✈️</h1>
+      <p class="page-subtitle">Answer a few questions and RouteAI builds your itinerary.</p>
+
+      <!-- ── Settings banner ── -->
+      <!-- @owner A: shell -->
+      <section id="settings-banner" aria-label="API settings">
+        <div class="settings-header">
+          <span class="settings-title">⚙️ Settings</span>
+          <span class="saved-badge" id="saved-badge" aria-live="polite">✅ Saved</span>
+        </div>
+
+        <div class="settings-fields">
+          <div class="field-group" style="margin-bottom:0">
+            <label class="field-label" for="api-key-input">Nebius API Key</label>
+            <input
+              type="password"
+              id="api-key-input"
+              placeholder="sk-..."
+              autocomplete="off"
+              aria-describedby="api-key-hint"
+            />
+            <span id="api-key-hint" style="font-size:.78rem;color:var(--text-muted);display:block;margin-top:.25rem;">
+              Stored locally only — never sent to our servers.
+            </span>
+          </div>
+
+          <div class="field-group" style="margin-bottom:0">
+            <label class="field-label" for="model-select">AI Model</label>
+            <select id="model-select" aria-label="Select AI model">
+              <option value="openai/gpt-oss-120b">GPT-OSS 120B (default)</option>
+              <option value="deepseek-ai/DeepSeek-V4.1-Flash-1017-fast">DeepSeek V4.1 Flash (fast)</option>
+              <option value="deepseek-ai/DeepSeek-V4.1-Flash-1017">DeepSeek V4.1 Flash</option>
+              <option value="Qwen/Qwen3-30B-A3B-Instruct-2507">Qwen3 30B A3B</option>
+              <option value="moonshotai/Kimi-K3">Kimi K3</option>
+              <option value="zai-org/GLM-5.3">GLM 5.3</option>
+              <option value="zai-org/GLM-5.3-Flash">GLM 5.3 Flash</option>
+              <option value="google/gemma-3-27b-it">Gemma 3 27B (fallback)</option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary" id="save-settings-btn" style="align-self:end">
+            💾 Save
+          </button>
+        </div>
+      </section>
+
+      <!-- ── Error card ── -->
+      <div class="error-card" id="wizard-error" role="alert" aria-live="assertive"></div>
+
+      <!-- ── Wizard progress ── -->
+      <!-- @owner A: wizard -->
+      <nav class="wizard-progress" aria-label="Wizard steps">
+        <div class="wiz-step active" data-step="1" aria-current="step">
+          <div class="wiz-dot" aria-hidden="true">1</div>
+          <span class="wiz-step-label">Travellers</span>
+        </div>
+        <div class="wiz-step" data-step="2">
+          <div class="wiz-dot" aria-hidden="true">2</div>
+          <span class="wiz-step-label">Destination</span>
+        </div>
+        <div class="wiz-step" data-step="3">
+          <div class="wiz-dot" aria-hidden="true">3</div>
+          <span class="wiz-step-label">Schedule</span>
+        </div>
+        <div class="wiz-step" data-step="4">
+          <div class="wiz-dot" aria-hidden="true">4</div>
+          <span class="wiz-step-label">Preferences</span>
+        </div>
+        <div class="wiz-step" data-step="5">
+          <div class="wiz-dot" aria-hidden="true">5</div>
+          <span class="wiz-step-label">Review</span>
+        </div>
+      </nav>
+
+      <!-- ── Step 1: Travellers ── -->
+      <div class="wizard-panel card active" id="step-1" role="group" aria-labelledby="step1-title">
+        <h2 class="section-title" id="step1-title">👨‍👩‍👧‍👦 Who's travelling?</h2>
+
+        <div class="counter-row">
+          <div class="counter-info">
+            <div class="counter-label">👶 Infant</div>
+            <div class="counter-sublabel">Under 2 years</div>
+          </div>
+          <div class="counter-controls">
+            <button class="counter-btn" data-counter="infant" data-action="dec" aria-label="Decrease infants">−</button>
+            <span class="counter-value" id="count-infant" aria-live="polite">0</span>
+            <button class="counter-btn" data-counter="infant" data-action="inc" aria-label="Increase infants">+</button>
+          </div>
+        </div>
+
+        <div class="counter-row">
+          <div class="counter-info">
+            <div class="counter-label">🧒 Child</div>
+            <div class="counter-sublabel">2 – 11 years</div>
+          </div>
+          <div class="counter-controls">
+            <button class="counter-btn" data-counter="child" data-action="dec" aria-label="Decrease children">−</button>
+            <span class="counter-value" id="count-child" aria-live="polite">0</span>
+            <button class="counter-btn" data-counter="child" data-action="inc" aria-label="Increase children">+</button>
+          </div>
+        </div>
+
+        <div class="counter-row">
+          <div class="counter-info">
+            <div class="counter-label">🧑 Teen</div>
+            <div class="counter-sublabel">12 – 17 years</div>
+          </div>
+          <div class="counter-controls">
+            <button class="counter-btn" data-counter="teen" data-action="dec" aria-label="Decrease teens">−</button>
+            <span class="counter-value" id="count-teen" aria-live="polite">0</span>
+            <button class="counter-btn" data-counter="teen" data-action="inc" aria-label="Increase teens">+</button>
+          </div>
+        </div>
+
+        <div class="counter-row">
+          <div class="counter-info">
+            <div class="counter-label">🧑‍💼 Adult</div>
+            <div class="counter-sublabel">18 – 59 years</div>
+          </div>
+          <div class="counter-controls">
+            <button class="counter-btn" data-counter="adult" data-action="dec" aria-label="Decrease adults">−</button>
+            <span class="counter-value" id="count-adult" aria-live="polite">1</span>
+            <button class="counter-btn" data-counter="adult" data-action="inc" aria-label="Increase adults">+</button>
+          </div>
+        </div>
+
+        <div class="counter-row">
+          <div class="counter-info">
+            <div class="counter-label">🧓 Senior</div>
+            <div class="counter-sublabel">60+ years</div>
+          </div>
+          <div class="counter-controls">
+            <button class="counter-btn" data-counter="senior" data-action="dec" aria-label="Decrease seniors">−</button>
+            <span class="counter-value" id="count-senior" aria-live="polite">0</span>
+            <button class="counter-btn" data-counter="senior" data-action="inc" aria-label="Increase seniors">+</button>
+          </div>
+        </div>
+
+        <div class="wizard-nav">
+          <span></span>
+          <button class="btn btn-primary" id="step1-next">Next →</button>
+        </div>
+      </div>
+
+      <!-- ── Step 2: Destination ── -->
+      <div class="wizard-panel card" id="step-2" role="group" aria-labelledby="step2-title">
+        <h2 class="section-title" id="step2-title">📍 Where are you going?</h2>
+
+        <div class="field-group">
+          <label class="field-label" for="city-input">City</label>
+          <input
+            type="text"
+            id="city-input"
+            placeholder="e.g. Kuala Lumpur, Penang, Langkawi…"
+            list="city-suggestions"
+            autocomplete="off"
+          />
+          <datalist id="city-suggestions">
+            <option value="Kuala Lumpur">
+            <option value="Penang (George Town)">
+            <option value="Langkawi">
+            <option value="Malacca">
+            <option value="Johor Bahru">
+            <option value="Kota Kinabalu">
+            <option value="Kuching">
+            <option value="Ipoh">
+            <option value="Kota Bharu">
+            <option value="Miri">
+            <option value="Alor Setar">
+            <option value="Shah Alam">
+            <option value="Petaling Jaya">
+            <option value="Cameron Highlands">
+            <option value="Genting Highlands">
+            <option value="Tioman Island">
+            <option value="Redang Island">
+            <option value="Perhentian Islands">
+            <option value="Semporna">
+            <option value="Sandakan">
+            <option value="Tawau">
+            <option value="Sibu">
+            <option value="Bintulu">
+            <option value="Kuantan">
+            <option value="Seremban">
+            <option value="Taiping">
+            <option value="Kangar">
+            <option value="Kuala Terengganu">
+            <option value="Muar">
+            <option value="Port Dickson">
+          </datalist>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="state-input">State / Territory</label>
+          <select id="state-input">
+            <option value="">— Select state —</option>
+            <option value="Federal Territory of Kuala Lumpur">Federal Territory of Kuala Lumpur</option>
+            <option value="Federal Territory of Labuan">Federal Territory of Labuan</option>
+            <option value="Federal Territory of Putrajaya">Federal Territory of Putrajaya</option>
+            <option value="Johor">Johor</option>
+            <option value="Kedah">Kedah</option>
+            <option value="Kelantan">Kelantan</option>
+            <option value="Melaka">Melaka</option>
+            <option value="Negeri Sembilan">Negeri Sembilan</option>
+            <option value="Pahang">Pahang</option>
+            <option value="Perak">Perak</option>
+            <option value="Perlis">Perlis</option>
+            <option value="Pulau Pinang">Pulau Pinang</option>
+            <option value="Sabah">Sabah</option>
+            <option value="Sarawak">Sarawak</option>
+            <option value="Selangor">Selangor</option>
+            <option value="Terengganu">Terengganu</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="trip-name-input">Trip name (optional)</label>
+          <input
+            type="text"
+            id="trip-name-input"
+            placeholder="e.g. KL Food Weekend"
+            maxlength="60"
+          />
+        </div>
+
+        <!-- Hotel fields — @owner D will wire these up; shell is here -->
+        <div class="field-group">
+          <label class="field-label" for="hotel-name-input">🏨 Hotel name (optional)</label>
+          <input type="text" id="hotel-name-input" placeholder="Hotel name" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="hotel-area-input">Hotel area / neighbourhood</label>
+          <input type="text" id="hotel-area-input" placeholder="e.g. Bukit Bintang" />
+        </div>
+
+        <div class="wizard-nav">
+          <button class="btn btn-outline" id="step2-back">← Back</button>
+          <button class="btn btn-primary" id="step2-next">Next →</button>
+        </div>
+      </div>
+
+      <!-- ── Step 3: Schedule ── -->
+      <div class="wizard-panel card" id="step-3" role="group" aria-labelledby="step3-title">
+        <h2 class="section-title" id="step3-title">📅 When are you going?</h2>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem;">
+          <div class="field-group" style="margin-bottom:0">
+            <label class="field-label" for="date-start">Start date</label>
+            <input type="date" id="date-start" />
+          </div>
+          <div class="field-group" style="margin-bottom:0">
+            <label class="field-label" for="date-end">End date</label>
+            <input type="date" id="date-end" />
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem;">
+          <div class="field-group" style="margin-bottom:0">
+            <label class="field-label" for="daily-start">Daily start time</label>
+            <input type="time" id="daily-start" value="09:00" />
+          </div>
+          <div class="field-group" style="margin-bottom:0">
+            <label class="field-label" for="daily-end">Daily end time</label>
+            <input type="time" id="daily-end" value="21:00" />
+          </div>
+        </div>
+
+        <div class="wizard-nav">
+          <button class="btn btn-outline" id="step3-back">← Back</button>
+          <button class="btn btn-primary" id="step3-next">Next →</button>
+        </div>
+      </div>
+
+      <!-- ── Step 4: Preferences ── -->
+      <div class="wizard-panel card" id="step-4" role="group" aria-labelledby="step4-title">
+        <h2 class="section-title" id="step4-title">🎛️ Your preferences</h2>
+
+        <!-- Transport -->
+        <div class="field-group">
+          <label class="field-label">🚗 Transport</label>
+          <div class="chip-group" id="transport-group" role="radiogroup" aria-label="Transport type">
+            <button class="chip selected" data-value="public transport" role="radio" aria-checked="true">🚌 Public transport</button>
+            <button class="chip" data-value="car" role="radio" aria-checked="false">🚗 Car</button>
+            <button class="chip" data-value="motorcycle" role="radio" aria-checked="false">🛵 Motorcycle</button>
+            <button class="chip" data-value="walking" role="radio" aria-checked="false">🚶 Walking</button>
+            <button class="chip" data-value="mixed" role="radio" aria-checked="false">🔀 Mixed</button>
+          </div>
+        </div>
+
+        <!-- Pace -->
+        <div class="field-group">
+          <label class="field-label">⚡ Pace</label>
+          <div class="chip-group" id="pace-group" role="radiogroup" aria-label="Trip pace">
+            <button class="chip" data-value="relaxed" role="radio" aria-checked="false">🌿 Relaxed</button>
+            <button class="chip selected" data-value="balanced" role="radio" aria-checked="true">⚖️ Balanced</button>
+            <button class="chip" data-value="packed" role="radio" aria-checked="false">🔥 Packed</button>
+          </div>
+        </div>
+
+        <!-- Themes -->
+        <div class="field-group">
+          <label class="field-label">🎯 Themes (choose any)</label>
+          <div class="chip-group" id="themes-group" role="group" aria-label="Trip themes">
+            <button class="chip" data-value="Food" role="checkbox" aria-checked="false">🍜 Food</button>
+            <button class="chip" data-value="Culture" role="checkbox" aria-checked="false">🏛️ Culture</button>
+            <button class="chip" data-value="Nature" role="checkbox" aria-checked="false">🌿 Nature</button>
+            <button class="chip" data-value="Adventure" role="checkbox" aria-checked="false">🧗 Adventure</button>
+            <button class="chip" data-value="Shopping" role="checkbox" aria-checked="false">🛍️ Shopping</button>
+            <button class="chip" data-value="Nightlife" role="checkbox" aria-checked="false">🌃 Nightlife</button>
+            <button class="chip" data-value="Family" role="checkbox" aria-checked="false">👨‍👩‍👧 Family</button>
+            <button class="chip" data-value="Relaxation" role="checkbox" aria-checked="false">🧘 Relaxation</button>
+            <button class="chip" data-value="History" role="checkbox" aria-checked="false">📜 History</button>
+            <button class="chip" data-value="Photography" role="checkbox" aria-checked="false">📸 Photography</button>
+          </div>
+        </div>
+
+        <!-- Interests sliders -->
+        <div class="field-group">
+          <label class="field-label">💡 Interest levels (1 = low, 5 = high)</label>
+
+          <div class="slider-row">
+            <label class="slider-label" for="interest-nature">🌿 Nature</label>
+            <span class="slider-value" id="val-nature" aria-live="polite">3</span>
+          </div>
+          <input type="range" id="interest-nature" min="1" max="5" value="3" step="1" aria-label="Nature interest level" />
+
+          <div class="slider-row" style="margin-top:.75rem">
+            <label class="slider-label" for="interest-food">🍜 Food</label>
+            <span class="slider-value" id="val-food" aria-live="polite">3</span>
+          </div>
+          <input type="range" id="interest-food" min="1" max="5" value="3" step="1" aria-label="Food interest level" />
+
+          <div class="slider-row" style="margin-top:.75rem">
+            <label class="slider-label" for="interest-culture">🏛️ Culture</label>
+            <span class="slider-value" id="val-culture" aria-live="polite">3</span>
+          </div>
+          <input type="range" id="interest-culture" min="1" max="5" value="3" step="1" aria-label="Culture interest level" />
+
+          <div class="slider-row" style="margin-top:.75rem">
+            <label class="slider-label" for="interest-adventure">🧗 Adventure</label>
+            <span class="slider-value" id="val-adventure" aria-live="polite">3</span>
+          </div>
+          <input type="range" id="interest-adventure" min="1" max="5" value="3" step="1" aria-label="Adventure interest level" />
+        </div>
+
+        <!-- Budget -->
+        <div class="field-group">
+          <label class="field-label" for="budget-input">💰 Budget per person per day (MYR)</label>
+          <input type="number" id="budget-input" min="10" max="5000" value="250" step="10" placeholder="250" />
+        </div>
+
+        <!-- Diet -->
+        <div class="field-group">
+          <label class="field-label" for="diet-select">🍽️ Dietary preference</label>
+          <select id="diet-select">
+            <option value="none">No restriction</option>
+            <option value="halal">Halal</option>
+            <option value="vegetarian">Vegetarian</option>
+            <option value="vegan">Vegan</option>
+            <option value="kosher">Kosher</option>
+            <option value="gluten-free">Gluten-free</option>
+          </select>
+        </div>
+
+        <!-- Special requests -->
+        <div class="field-group">
+          <label class="field-label" for="special-requests">📝 Special requests (optional)</label>
+          <textarea
+            id="special-requests"
+            placeholder="e.g. wheelchair accessible, avoid crowded places, celebrate anniversary…"
+            rows="3"
+          ></textarea>
+        </div>
+
+        <div class="wizard-nav">
+          <button class="btn btn-outline" id="step4-back">← Back</button>
+          <button class="btn btn-primary" id="step4-next">Next →</button>
+        </div>
+      </div>
+
+      <!-- ── Step 5: Review & Generate ── -->
+      <div class="wizard-panel card" id="step-5" role="group" aria-labelledby="step5-title">
+        <h2 class="section-title" id="step5-title">✅ Review your trip</h2>
+
+        <table class="review-table" id="review-table" aria-label="Trip summary">
+          <tbody>
+            <tr><td>👨‍👩‍👧 Travellers</td><td id="rev-travellers">—</td></tr>
+            <tr><td>📍 City</td><td id="rev-city">—</td></tr>
+            <tr><td>🏨 Hotel</td><td id="rev-hotel">—</td></tr>
+            <tr><td>📅 Dates</td><td id="rev-dates">—</td></tr>
+            <tr><td>⏰ Daily hours</td><td id="rev-hours">—</td></tr>
+            <tr><td>🚗 Transport</td><td id="rev-transport">—</td></tr>
+            <tr><td>⚡ Pace</td><td id="rev-pace">—</td></tr>
+            <tr><td>🎯 Themes</td><td id="rev-themes">—</td></tr>
+            <tr><td>💰 Budget/pax/day</td><td id="rev-budget">—</td></tr>
+            <tr><td>🍽️ Diet</td><td id="rev-diet">—</td></tr>
+            <tr><td>📝 Special requests</td><td id="rev-special">—</td></tr>
+            <tr><td>🤖 Model</td><td id="rev-model">—</td></tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top:1rem;padding:.75rem;background:var(--brand-light);border-radius:var(--radius-sm);font-size:.88rem;color:var(--brand);">
+          ℹ️ Make sure your Nebius API key is saved in Settings above before generating.
+        </div>
+
+        <div class="wizard-nav">
+          <button class="btn btn-outline" id="step5-back">← Back</button>
+          <button class="btn btn-primary btn-full" id="generate-btn" style="font-size:1.05rem;gap:.5rem;">
+            🚀 Generate Itinerary
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /plan-page -->
+
+    <!-- ============================================================
+         @owner A: shell — Roadmap page container
+         @owner C: roadmap — fills #roadmap-page-content
+         ============================================================ -->
+    <div class="page" id="roadmap-page" role="tabpanel" aria-labelledby="tab-roadmap">
+      <!-- @owner C: roadmap -->
+      <div id="roadmap-page-content">
+        <div class="empty-icon" aria-hidden="true">🗺️</div>
+        <div class="empty-title">No itinerary yet</div>
+        <p class="empty-body">Fill in the wizard and hit Generate — your day-by-day roadmap will appear here.</p>
+        <button class="btn btn-primary" id="go-plan-btn">✏️ Back to Plan</button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         @owner D: chat — chatbox placeholder
+         ============================================================ -->
+    <div id="chatbox"></div>
+
+  </main>
+
+  <!-- Loading overlay -->
+  <div id="loading-overlay" role="status" aria-live="polite" aria-label="Generating itinerary">
+    <div class="spinner" aria-hidden="true"></div>
+    <div class="loading-text">✨ Generating your itinerary…</div>
+  </div>
+
+  <script>
+    /* ============================================================
+       @owner A: state + storage/hash
+       ============================================================ */
+
+    'use strict';
+
+    // ── Default trip shape ──────────────────────────────────────
+    const TRIP_DEFAULTS = {
+      tripName: '',
+      city: '',
+      state: '',
+      hotel: { name: '', area: '', providerLinks: {} },
+      travellers: { infant: 0, child: 0, teen: 0, adult: 1, senior: 0 },
+      dates: { start: '', end: '', dailyStart: '09:00', dailyEnd: '21:00' },
+      transport: 'public transport',
+      pace: 'balanced',
+      themes: [],
+      interests: { nature: 3, food: 3, culture: 3, adventure: 3 },
+      budgetPerPersonPerDay: 250,
+      diet: 'none',
+      specialRequests: '',
+      model: 'openai/gpt-oss-120b',
+      result: null
+    };
+
+    // ── State API ───────────────────────────────────────────────
+
+    /**
+     * getTrip() — returns the current trip from localStorage.
+     * Falls back to defaults + any trip encoded in the URL hash.
+     * @returns {object}
+     */
+    function getTrip() {
+      let stored = null;
+      try {
+        const raw = localStorage.getItem('routeai.trip');
+        if (raw) stored = JSON.parse(raw);
+      } catch (_) { /* corrupt storage — ignore */ }
+
+      // Prefer hash over localStorage so share links always win
+      const hashTrip = _readHash();
+      if (hashTrip) return _merge(TRIP_DEFAULTS, hashTrip);
+      if (stored)   return _merge(TRIP_DEFAULTS, stored);
+      return _merge({}, TRIP_DEFAULTS);
+    }
+
+    /**
+     * setTrip(patch) — deep-merges patch into the current trip,
+     * writes to localStorage and updates the URL hash.
+     * Never overwrites result unless patch explicitly includes it.
+     * @param {object} patch
+     */
+    function setTrip(patch) {
+      const current = getTrip();
+      const updated  = _merge(current, patch);
+      try {
+        localStorage.setItem('routeai.trip', JSON.stringify(updated));
+      } catch (e) {
+        console.warn('[shell] localStorage write failed:', e);
+      }
+      _writeHash(updated);
+    }
+
+    // ── Hash helpers ────────────────────────────────────────────
+
+    function _writeHash(trip) {
+      try {
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(trip))));
+        history.replaceState(null, '', '#trip=' + encoded);
+      } catch (_) { /* non-fatal */ }
+    }
+
+    function _readHash() {
+      try {
+        const h = location.hash;
+        if (!h.startsWith('#trip=')) return null;
+        const json = decodeURIComponent(escape(atob(h.slice(6))));
+        return JSON.parse(json);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // ── Deep merge (plain objects only, arrays replaced) ────────
+    function _merge(target, source) {
+      const out = Object.assign({}, target);
+      for (const key of Object.keys(source)) {
+        if (
+          source[key] !== null &&
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          target[key] !== null &&
+          !Array.isArray(target[key])
+        ) {
+          out[key] = _merge(target[key], source[key]);
+        } else {
+          out[key] = source[key];
+        }
+      }
+      return out;
+    }
+
+    // ── Settings (API key + model) ───────────────────────────────
+
+    const SETTINGS_KEY = 'routeai.settings';
+
+    function getSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        return raw ? JSON.parse(raw) : { apiKey: '', model: 'openai/gpt-oss-120b' };
+      } catch (_) {
+        return { apiKey: '', model: 'openai/gpt-oss-120b' };
+      }
+    }
+
+    function saveSettings(apiKey, model) {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ apiKey, model }));
+      } catch (e) {
+        console.warn('[shell] settings save failed:', e);
+      }
+      setTrip({ model });
+      _updateModelBadge(model);
+    }
+
+    function _updateModelBadge(model) {
+      const labels = {
+        'openai/gpt-oss-120b':                       'GPT-OSS 120B',
+        'deepseek-ai/DeepSeek-V4.1-Flash-1017-fast': 'DeepSeek Flash (fast)',
+        'deepseek-ai/DeepSeek-V4.1-Flash-1017':      'DeepSeek Flash',
+        'Qwen/Qwen3-30B-A3B-Instruct-2507':          'Qwen3 30B',
+        'moonshotai/Kimi-K3':                        'Kimi K3',
+        'zai-org/GLM-5.3':                           'GLM 5.3',
+        'zai-org/GLM-5.3-Flash':                     'GLM 5.3 Flash',
+        'google/gemma-3-27b-it':                     'Gemma 3 27B'
+      };
+      const badge = document.getElementById('nav-model-badge');
+      if (badge) badge.textContent = labels[model] || model;
+    }
+
+    // ── Stubs for B, C, D ────────────────────────────────────────
+    // These are overridden when B, C, D merge their slices.
+
+    /**
+     * generateItinerary() — called by the Generate button.
+     * Owned by B. This stub shows an error card until B's region is merged.
+     */
+    function generateItinerary() {
+      const trip     = getTrip();
+      const settings = getSettings();
+
+      if (!settings.apiKey) {
+        _showError('[wizard] No API key saved. Enter your Nebius key in Settings and press Save.');
+        return;
+      }
+
+      _showLoading(true);
+      _showError('');
+
+      // B replaces from here down inside their region.
+      console.warn('[ai] generateItinerary() stub — B has not merged yet.');
+      setTimeout(() => {
+        _showLoading(false);
+        _showError('[wizard] AI slice (B) not yet merged. Using sample data for now.');
+      }, 800);
+    }
+
+    /**
+     * renderRoadmap(trip) — called after a successful generation or on page load.
+     * Owned by C. Stub navigates to roadmap page and shows placeholder.
+     */
+    function renderRoadmap(trip) {
+      _navigate('roadmap');
+      console.warn('[roadmap] renderRoadmap() stub — C has not merged yet.');
+    }
+
+    // ── Loading overlay ──────────────────────────────────────────
+
+    function _showLoading(show) {
+      const el = document.getElementById('loading-overlay');
+      if (el) el.classList.toggle('show', show);
+    }
+
+    // ── Error card ───────────────────────────────────────────────
+
+    function _showError(msg) {
+      const el = document.getElementById('wizard-error');
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.classList.add('show');
+      } else {
+        el.textContent = '';
+        el.classList.remove('show');
+      }
+    }
+
+    /* ============================================================
+       @owner A: wizard
+       ============================================================ */
+
+    let _currentStep = 1;
+    const TOTAL_STEPS = 5;
+
+    // ── Wizard navigation ────────────────────────────────────────
+
+    function _goStep(n) {
+      if (n < 1 || n > TOTAL_STEPS) return;
+
+      // Hide current, show next
+      document.getElementById('step-' + _currentStep).classList.remove('active');
+      document.querySelectorAll('.wiz-step').forEach(el => {
+        const s = parseInt(el.dataset.step, 10);
+        el.classList.toggle('active', s === n);
+        el.classList.toggle('done',   s < n);
+        el.setAttribute('aria-current', s === n ? 'step' : 'false');
+      });
+
+      _currentStep = n;
+      document.getElementById('step-' + n).classList.add('active');
+
+      // Scroll to top of wizard
+      document.getElementById('step-' + n).scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (n === 5) _populateReview();
+    }
+
+    // ── Validation ───────────────────────────────────────────────
+
+    function _validateStep(step) {
+      _showError('');
+      switch (step) {
+        case 1: {
+          const t = getTrip().travellers;
+          const total = t.infant + t.child + t.teen + t.adult + t.senior;
+          if (total < 1) {
+            _showError('[wizard] Add at least one traveller.');
+            return false;
+          }
+          return true;
+        }
+        case 2: {
+          const city = document.getElementById('city-input').value.trim();
+          if (!city) {
+            _showError('[wizard] Please enter a destination city.');
+            document.getElementById('city-input').focus();
+            return false;
+          }
+          return true;
+        }
+        case 3: {
+          const start = document.getElementById('date-start').value;
+          const end   = document.getElementById('date-end').value;
+          if (!start || !end) {
+            _showError('[wizard] Please choose both a start and end date.');
+            return false;
+          }
+          if (end < start) {
+            _showError('[wizard] End date must be on or after start date.');
+            return false;
+          }
+          const days = (new Date(end) - new Date(start)) / 86400000 + 1;
+          if (days > 7) {
+            _showError('[wizard] Trip cannot exceed 7 days (AI token limit).');
+            return false;
+          }
+          return true;
+        }
+        default:
+          return true;
+      }
+    }
+
+    // ── Persist wizard state to trip object ──────────────────────
+
+    function _persistStep(step) {
+      switch (step) {
+        case 2:
+          setTrip({
+            city:     document.getElementById('city-input').value.trim(),
+            state:    document.getElementById('state-input').value,
+            tripName: document.getElementById('trip-name-input').value.trim(),
+            hotel: {
+              name: document.getElementById('hotel-name-input').value.trim(),
+              area: document.getElementById('hotel-area-input').value.trim(),
+              providerLinks: {}
+            }
+          });
+          break;
+        case 3:
+          setTrip({
+            dates: {
+              start:      document.getElementById('date-start').value,
+              end:        document.getElementById('date-end').value,
+              dailyStart: document.getElementById('daily-start').value,
+              dailyEnd:   document.getElementById('daily-end').value
+            }
+          });
+          break;
+        case 4: {
+          const interests = {
+            nature:    parseInt(document.getElementById('interest-nature').value,    10),
+            food:      parseInt(document.getElementById('interest-food').value,      10),
+            culture:   parseInt(document.getElementById('interest-culture').value,   10),
+            adventure: parseInt(document.getElementById('interest-adventure').value, 10)
+          };
+          setTrip({
+            transport:           _getRadioChip('transport-group'),
+            pace:                _getRadioChip('pace-group'),
+            themes:              _getCheckChips('themes-group'),
+            interests,
+            budgetPerPersonPerDay: parseFloat(document.getElementById('budget-input').value) || 250,
+            diet:                 document.getElementById('diet-select').value,
+            specialRequests:      document.getElementById('special-requests').value.trim()
+          });
+          break;
+        }
+      }
+    }
+
+    // ── Chip helpers ─────────────────────────────────────────────
+
+    function _getRadioChip(groupId) {
+      const sel = document.querySelector('#' + groupId + ' .chip.selected');
+      return sel ? sel.dataset.value : '';
+    }
+
+    function _getCheckChips(groupId) {
+      return Array.from(
+        document.querySelectorAll('#' + groupId + ' .chip.selected')
+      ).map(el => el.dataset.value);
+    }
+
+    // ── Populate Review step ──────────────────────────────────────
+
+    function _populateReview() {
+      const t = getTrip();
+
+      const parts = [];
+      const labels = {
+        infant: '👶 Infant', child: '🧒 Child', teen: '🧑 Teen',
+        adult: '🧑‍💼 Adult', senior: '🧓 Senior'
+      };
+      for (const [k, v] of Object.entries(t.travellers)) {
+        if (v > 0) parts.push(v + ' ' + labels[k]);
+      }
+
+      _setText('rev-travellers', parts.join(', ') || '—');
+      _setText('rev-city',       [t.city, t.state].filter(Boolean).join(', ') || '—');
+      _setText('rev-hotel',      t.hotel.name ? t.hotel.name + (t.hotel.area ? ' (' + t.hotel.area + ')' : '') : 'Not specified');
+      _setText('rev-dates',      (t.dates.start && t.dates.end) ? t.dates.start + ' → ' + t.dates.end : '—');
+      _setText('rev-hours',      (t.dates.dailyStart && t.dates.dailyEnd) ? t.dates.dailyStart + ' – ' + t.dates.dailyEnd : '—');
+      _setText('rev-transport',  t.transport || '—');
+      _setText('rev-pace',       t.pace || '—');
+      _setText('rev-themes',     t.themes.length ? t.themes.join(', ') : 'None');
+      _setText('rev-budget',     'MYR ' + (t.budgetPerPersonPerDay || '—'));
+      _setText('rev-diet',       t.diet === 'none' ? 'No restriction' : (t.diet || '—'));
+      _setText('rev-special',    t.specialRequests || 'None');
+      _setText('rev-model',      t.model || '—');
+    }
+
+    function _setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    // ── Counter logic ────────────────────────────────────────────
+
+    function _bindCounters() {
+      document.querySelectorAll('.counter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key    = btn.dataset.counter;
+          const action = btn.dataset.action;
+          const trip   = getTrip();
+          let val      = trip.travellers[key] || 0;
+
+          if (action === 'inc') val = Math.min(val + 1, 20);
+          if (action === 'dec') val = Math.max(val - 1, 0);
+
+          // Update display
+          const display = document.getElementById('count-' + key);
+          if (display) display.textContent = val;
+
+          // Persist
+          const patch = { travellers: {} };
+          patch.travellers[key] = val;
+          setTrip(patch);
+
+          // Disable dec at 0
+          _syncCounterBtns();
+        });
+      });
+    }
+
+    function _syncCounterBtns() {
+      const trip = getTrip();
+      ['infant','child','teen','adult','senior'].forEach(key => {
+        const val = trip.travellers[key] || 0;
+        const dec = document.querySelector(`.counter-btn[data-counter="${key}"][data-action="dec"]`);
+        if (dec) dec.disabled = (val <= 0);
+        const display = document.getElementById('count-' + key);
+        if (display) display.textContent = val;
+      });
+    }
+
+    // ── Chip toggle logic ────────────────────────────────────────
+
+    function _bindChips() {
+      // Radio groups (transport, pace)
+      ['transport-group', 'pace-group'].forEach(groupId => {
+        document.getElementById(groupId).querySelectorAll('.chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            document.getElementById(groupId).querySelectorAll('.chip').forEach(c => {
+              c.classList.remove('selected');
+              c.setAttribute('aria-checked', 'false');
+            });
+            chip.classList.add('selected');
+            chip.setAttribute('aria-checked', 'true');
+          });
+        });
+      });
+
+      // Checkbox group (themes)
+      document.getElementById('themes-group').querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const sel = chip.classList.toggle('selected');
+          chip.setAttribute('aria-checked', sel ? 'true' : 'false');
+        });
+      });
+    }
+
+    // ── Slider live labels ────────────────────────────────────────
+
+    function _bindSliders() {
+      [
+        ['interest-nature',    'val-nature'],
+        ['interest-food',      'val-food'],
+        ['interest-culture',   'val-culture'],
+        ['interest-adventure', 'val-adventure']
+      ].forEach(([inputId, labelId]) => {
+        const input = document.getElementById(inputId);
+        const label = document.getElementById(labelId);
+        if (input && label) {
+          input.addEventListener('input', () => { label.textContent = input.value; });
+        }
+      });
+    }
+
+    // ── Page navigation ───────────────────────────────────────────
+
+    function _navigate(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        const active = t.dataset.page === page;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      const target = document.getElementById(page + '-page');
+      if (target) target.classList.add('active');
+    }
+
+    // ── Restore form from saved trip ─────────────────────────────
+
+    function _restoreForm() {
+      const t = getTrip();
+
+      // Travellers
+      _syncCounterBtns();
+
+      // Step 2
+      document.getElementById('city-input').value      = t.city || '';
+      document.getElementById('state-input').value     = t.state || '';
+      document.getElementById('trip-name-input').value = t.tripName || '';
+      document.getElementById('hotel-name-input').value = t.hotel.name || '';
+      document.getElementById('hotel-area-input').value = t.hotel.area || '';
+
+      // Step 3
+      document.getElementById('date-start').value  = t.dates.start || '';
+      document.getElementById('date-end').value    = t.dates.end || '';
+      document.getElementById('daily-start').value = t.dates.dailyStart || '09:00';
+      document.getElementById('daily-end').value   = t.dates.dailyEnd   || '21:00';
+
+      // Step 4 — transport
+      document.querySelectorAll('#transport-group .chip').forEach(c => {
+        const sel = c.dataset.value === t.transport;
+        c.classList.toggle('selected', sel);
+        c.setAttribute('aria-checked', sel ? 'true' : 'false');
+      });
+
+      // Step 4 — pace
+      document.querySelectorAll('#pace-group .chip').forEach(c => {
+        const sel = c.dataset.value === t.pace;
+        c.classList.toggle('selected', sel);
+        c.setAttribute('aria-checked', sel ? 'true' : 'false');
+      });
+
+      // Step 4 — themes
+      document.querySelectorAll('#themes-group .chip').forEach(c => {
+        const sel = t.themes.includes(c.dataset.value);
+        c.classList.toggle('selected', sel);
+        c.setAttribute('aria-checked', sel ? 'true' : 'false');
+      });
+
+      // Step 4 — interests
+      const setSlider = (id, labelId, val) => {
+        const el = document.getElementById(id);
+        const lbl = document.getElementById(labelId);
+        if (el) el.value = val;
+        if (lbl) lbl.textContent = val;
+      };
+      setSlider('interest-nature',    'val-nature',    t.interests.nature    || 3);
+      setSlider('interest-food',      'val-food',      t.interests.food      || 3);
+      setSlider('interest-culture',   'val-culture',   t.interests.culture   || 3);
+      setSlider('interest-adventure', 'val-adventure', t.interests.adventure || 3);
+
+      // Budget / diet / special
+      document.getElementById('budget-input').value      = t.budgetPerPersonPerDay || 250;
+      document.getElementById('diet-select').value       = t.diet || 'none';
+      document.getElementById('special-requests').value  = t.specialRequests || '';
+    }
+
+    // ── Restore settings ──────────────────────────────────────────
+
+    function _restoreSettings() {
+      const s = getSettings();
+      const keyInput   = document.getElementById('api-key-input');
+      const modelSel   = document.getElementById('model-select');
+      if (keyInput && s.apiKey)  keyInput.value  = s.apiKey;
+      if (modelSel && s.model)   modelSel.value  = s.model;
+      _updateModelBadge(s.model || 'openai/gpt-oss-120b');
+    }
+
+    // ── Boot ──────────────────────────────────────────────────────
+
+    function _init() {
+      _restoreSettings();
+      _restoreForm();
+      _bindCounters();
+      _bindChips();
+      _bindSliders();
+
+      // If a hash trip has a result, go straight to roadmap
+      const hashTrip = _readHash();
+      if (hashTrip && hashTrip.result) {
+        renderRoadmap(hashTrip);
+      }
+
+      // Settings — Save button
+      document.getElementById('save-settings-btn').addEventListener('click', () => {
+        const key   = document.getElementById('api-key-input').value.trim();
+        const model = document.getElementById('model-select').value;
+        saveSettings(key, model);
+        const badge = document.getElementById('saved-badge');
+        badge.classList.add('show');
+        setTimeout(() => badge.classList.remove('show'), 2500);
+      });
+
+      // Nav tabs
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.addEventListener('click', () => _navigate(tab.dataset.page));
+      });
+
+      // "Back to Plan" button on roadmap empty state
+      const goPlan = document.getElementById('go-plan-btn');
+      if (goPlan) goPlan.addEventListener('click', () => _navigate('plan'));
+
+      // Wizard step buttons
+      document.getElementById('step1-next').addEventListener('click', () => {
+        if (_validateStep(1)) _goStep(2);
+      });
+
+      document.getElementById('step2-back').addEventListener('click', () => _goStep(1));
+      document.getElementById('step2-next').addEventListener('click', () => {
+        _persistStep(2);
+        if (_validateStep(2)) _goStep(3);
+      });
+
+      document.getElementById('step3-back').addEventListener('click', () => _goStep(2));
+      document.getElementById('step3-next').addEventListener('click', () => {
+        _persistStep(3);
+        if (_validateStep(3)) _goStep(4);
+      });
+
+      document.getElementById('step4-back').addEventListener('click', () => _goStep(3));
+      document.getElementById('step4-next').addEventListener('click', () => {
+        _persistStep(4);
+        _goStep(5);
+      });
+
+      document.getElementById('step5-back').addEventListener('click', () => _goStep(4));
+
+      document.getElementById('generate-btn').addEventListener('click', () => {
+        _persistStep(4); // ensure latest prefs saved
+        generateItinerary();
+      });
+
+      // Model select change → update badge live
+      document.getElementById('model-select').addEventListener('change', e => {
+        _updateModelBadge(e.target.value);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', _init);
+
+    /* ============================================================
+       @owner B: ai   (placeholder — B fills this in)
+       ============================================================ */
+
+    /* ============================================================
+       @owner C: roadmap   (placeholder — C fills this in)
+       ============================================================ */
+
+    /* ============================================================
+       @owner D: chat + hotel links   (placeholder — D fills this in)
+       ============================================================ */
+
+  </script>
+</body>
+</html>
