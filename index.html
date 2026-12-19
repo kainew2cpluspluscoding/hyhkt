@@ -2196,9 +2196,6 @@
         saveSettings(cfg.apiKey, cfg.model || 'openai/gpt-oss-120b');
       } else {
         _loadEnvKeyFile();
-        // No config.js key (e.g. the hosted website): show the settings banner so the user can paste a key.
-        const banner = document.getElementById('settings-banner');
-        if (banner) { banner.style.display = ''; banner.removeAttribute('aria-hidden'); }
       }
       // Sync hidden inputs so the rest of the JS contract stays intact
       const s = getSettings();
@@ -3018,9 +3015,9 @@
       p.id = 'ai-err-text';
 
       const hints = {
-        nokey: 'Paste your Nebius API key in the Settings box at the top of the Plan page and press Save. Or import a .env key file, or use the saved sample.',
+        nokey: 'Press "Enter API key" and paste your Nebius key, or import a .env key file, or use the saved sample.',
         input: 'Go back to the wizard and fill in the destination city and the start and end dates.',
-        auth: 'The saved key was rejected. Paste a valid key in the Settings box and press Save, then try again.',
+        auth: 'The saved key was rejected. Press "Enter API key" and paste a valid key.',
         model: 'Try the fast model, or set a different model in config.js.',
         network: 'You can retry, or use the saved sample, which works offline.',
         timeout: 'Try the fast model, choose fewer days, or use the saved sample.',
@@ -3034,12 +3031,14 @@
       const canFast = canRetry || code === 'model';
       const canSample = code !== 'input';
       const canImport = code === 'nokey' || code === 'auth';
-      if (canImport && document.getElementById('settings-banner') && document.getElementById('settings-banner').style.display !== 'none') {
+      if (canImport) {
+        // Settings banner stays hidden; ask for the key only when it is actually needed (e.g. hosted site without config.js).
         actions.appendChild(aiBtn('Enter API key', () => {
-          aiCloseError();
-          if (typeof _navigate === 'function') _navigate('plan');
-          const box = document.getElementById('api-key-input');
-          if (box) { box.scrollIntoView({ block: 'center' }); box.focus(); }
+          const key = (window.prompt('Paste your Nebius API key. It is saved in this browser only.') || '').trim();
+          if (!key) return;
+          aiSaveKey(key);
+          aiHideError();
+          generateItinerary();
         }, true));
       }
       if (canImport) {
@@ -3594,7 +3593,7 @@ function addStop(dayIndex) {}
       if (navigator.onLine === false) throw new Error('[chat] You look offline. Reconnect and try again.');
       const s = getSettings(); const trip = getTrip();
       const key = s.apiKey || s.key;
-      if (!key) throw new Error('[chat] No API key saved. Add your Nebius key in the settings banner.');
+      if (!key) throw new Error('[chat] No API key saved yet. Press Generate once and choose "Enter API key", or add config.js.');
       const messages = [{ role: 'system', content: 'You are a Malaysia travel assistant. Answer in at most 80 words, plainly. ' + _chatContext() }]
         .concat(_chatHistory.slice(-8), [{ role: 'user', content: message }]);
       const model = s.model || trip.model;
@@ -3740,7 +3739,7 @@ function addStop(dayIndex) {}
       if (navigator.onLine === false) throw new Error('You look offline. Reconnect and try again.');
       const s = getSettings(); const trip = getTrip();
       const key = s.apiKey || s.key;
-      if (!key) throw new Error('No API key saved. Add your Nebius key in the settings banner to get AI suggestions. The search links below still work.');
+      if (!key) throw new Error('No API key saved yet. Press Generate once and choose "Enter API key" to get AI suggestions. The search links below still work.');
       const day1 = trip.result && trip.result.days && trip.result.days[0] ? (trip.result.days[0].stops || []).slice(0, 5).map(x => x.name).join(', ') : '';
       const user = 'City: ' + o.city + (o.area ? ', preferred area: ' + o.area : '') + '. ' +
         'Stay: ' + o.nights + ' night(s), ' + o.adults + ' adult(s), ' + o.children + ' child(ren), ' + o.rooms + ' room(s). ' +
