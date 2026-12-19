@@ -6,6 +6,11 @@
   <title>RouteAI — Plan your Malaysia trip</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Leaflet: interactive roadmap map (@owner C). If it fails to load, the roadmap shows a note instead of the map. -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- config.js sets window.ROUTEAI_API_KEY — gitignored, never committed -->
   <script src="config.js" onerror="window._configMissing=true"></script>
 
@@ -2250,6 +2255,33 @@
     @media (max-width: 640px) {
       #chat-panel { right: 8px; left: 8px; width: auto; height: 72vh; }
     }
+
+    /* @owner C: roadmap map (Leaflet) */
+    .rm-map-card { width: 100%; max-width: 900px; align-self: center; box-sizing: border-box; text-align: left; padding: 0; overflow: hidden; margin-bottom: 1rem; border-radius: var(--radius); border: 1px solid var(--border); }
+    .rm-map { height: 380px; width: 100%; background: #e5e7eb; }
+    @media (max-width: 640px) { .rm-map { height: 300px; } }
+    .rm-map-status { padding: .6rem .9rem; font-size: .88rem; color: var(--text-muted); }
+    .rm-map-status:empty { display: none; }
+    .rm-marker { background: none; border: none; }
+    .rm-marker span {
+      display: flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--brand); color: #fff; font: 700 14px/1 Inter, sans-serif;
+      border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+    }
+    .rm-marker.meal span { background: var(--accent); color: #1e293b; }
+    .rm-marker.rest span { background: var(--success); }
+    .rm-marker.active span { outline: 3px solid #f43f5e; outline-offset: 1px; }
+    .rm-popup { color: #1e293b; }
+    .rm-popup b { display: block; font-size: .95rem; margin-bottom: .15rem; }
+    .rm-popup a { font-weight: 600; }
+    .rm-mapbtn {
+      background: none; border: 1px solid var(--border); color: var(--brand);
+      border-radius: var(--radius-sm); padding: .5rem .75rem; min-height: 44px;
+      font-size: .88rem; font-weight: 600; cursor: pointer; margin-top: .5rem;
+    }
+    .stop-card.rm-highlight { outline: 2px solid var(--brand); outline-offset: 2px; }
+    @media print { .rm-map-card { display: none; } }
   </style>
 </head>
 <body>
@@ -3374,6 +3406,8 @@
       const cfg = (typeof window.ROUTEAI_CONFIG !== 'undefined') ? window.ROUTEAI_CONFIG : null;
       if (cfg && cfg.apiKey && cfg.apiKey !== 'PASTE_YOUR_NEBIUS_API_KEY_HERE') {
         saveSettings(cfg.apiKey, cfg.model || 'openai/gpt-oss-120b');
+      } else {
+        _loadEnvKeyFile();
       }
       // Sync hidden inputs so the rest of the JS contract stays intact
       const s = getSettings();
@@ -3382,6 +3416,24 @@
       if (keyInput && s.apiKey) keyInput.value = s.apiKey;
       if (modelSel && s.model)  modelSel.value  = s.model;
       _updateModelBadge(s.model || 'openai/gpt-oss-120b');
+    }
+
+    // When no config.js key is set, try myAPIKey.env next to index.html (API_KEY=...).
+    // Works when the page is served over http(s); browsers block fetch on file://,
+    // so there the "Import key from .env file" button is the fallback.
+    const ENV_KEY_FILE = 'myAPIKey.env';
+
+    function _loadEnvKeyFile() {
+      if (!/^https?:$/.test(location.protocol) || typeof fetch !== 'function') return;
+      fetch(ENV_KEY_FILE, { cache: 'no-store' })
+        .then(r => (r.ok ? r.text() : ''))
+        .then(text => {
+          const key = /^\s*</.test(text) ? '' : aiParseEnvKey(text); // ignore HTML fallback pages
+          if (!key) return;
+          aiSaveKey(key);
+          console.info('[shell] API key loaded from ' + ENV_KEY_FILE);
+        })
+        .catch(() => { /* file missing or unreachable: keep the saved key */ });
     }
 
     // ── Boot ──────────────────────────────────────────────────────
@@ -3521,7 +3573,7 @@
               startTime: '09:00',
               durationHours: 2,
               driveFromPrev: 'Start of day',
-              address: 'Kuala Lumpur City Centre, 50088 Kuala Lumpur',
+              address: 'Kuala Lumpur City Centre, 50088 Kuala Lumpur', lat: 3.1579, lng: 101.7116,
               description: 'Walk the shaded park paths at the foot of the Petronas Twin Towers and take photos of the skyline and the lake.',
               entryFee: 'Park is free; tower sky bridge ticket is extra',
               rating: 4.7,
@@ -3537,7 +3589,7 @@
               startTime: '11:15',
               durationHours: 0.5,
               driveFromPrev: 'About 10 min walk to KLCC station',
-              address: 'KLCC LRT Station, Kuala Lumpur',
+              address: 'KLCC LRT Station, Kuala Lumpur', lat: 3.1590, lng: 101.7133,
               description: 'Take the Kelana Jaya line towards Petaling Street.',
               entryFee: 'Under RM 5 per person',
               rating: 0,
@@ -3553,7 +3605,7 @@
               startTime: '12:15',
               durationHours: 1,
               driveFromPrev: 'About 10 min walk from Pasar Seni',
-              address: 'Madras Lane, Petaling Street, Kuala Lumpur',
+              address: 'Madras Lane, Petaling Street, Kuala Lumpur', lat: 3.1438, lng: 101.6977,
               description: 'A narrow lane of local stalls known for curry laksa and noodle dishes.',
               entryFee: '',
               rating: 4.3,
@@ -3569,7 +3621,7 @@
               startTime: '14:00',
               durationHours: 1.5,
               driveFromPrev: 'About 15 min walk',
-              address: 'Jalan Raja, City Centre, 50050 Kuala Lumpur',
+              address: 'Jalan Raja, City Centre, 50050 Kuala Lumpur', lat: 3.1478, lng: 101.6935,
               description: 'The historic square where independence was declared, facing a colonial-era building.',
               entryFee: 'Free',
               rating: 4.5,
@@ -3585,7 +3637,7 @@
               startTime: '16:15',
               durationHours: 1.5,
               driveFromPrev: 'About 10 min by e-hailing',
-              address: 'Jalan Kebun Bunga, Tasik Perdana, 50480 Kuala Lumpur',
+              address: 'Jalan Kebun Bunga, Tasik Perdana, 50480 Kuala Lumpur', lat: 3.1432, lng: 101.6847,
               description: 'A quiet green break with lake views before dinner.',
               entryFee: 'Free',
               rating: 0,
@@ -3601,7 +3653,7 @@
               startTime: '18:45',
               durationHours: 1.5,
               driveFromPrev: 'About 20 min by e-hailing',
-              address: 'Jalan Alor, Bukit Bintang, 50200 Kuala Lumpur',
+              address: 'Jalan Alor, Bukit Bintang, 50200 Kuala Lumpur', lat: 3.1456, lng: 101.7087,
               description: 'An open-air street lined with seafood, grilled dishes and desserts.',
               entryFee: '',
               rating: 4.2,
@@ -3623,7 +3675,7 @@
               startTime: '08:30',
               durationHours: 1,
               driveFromPrev: 'Start of day',
-              address: 'Jalan Dang Wangi, City Centre, Kuala Lumpur',
+              address: 'Jalan Dang Wangi, City Centre, Kuala Lumpur', lat: 3.1567, lng: 101.6987,
               description: 'A long-running kopitiam known for roti babi and kaya toast.',
               entryFee: '',
               rating: 4.4,
@@ -3639,7 +3691,7 @@
               startTime: '09:45',
               durationHours: 0.75,
               driveFromPrev: 'About 15 min to KL Sentral',
-              address: 'KL Sentral, Kuala Lumpur',
+              address: 'KL Sentral, Kuala Lumpur', lat: 3.1340, lng: 101.6865,
               description: 'Direct train line to the Batu Caves station.',
               entryFee: '',
               rating: 0,
@@ -3655,7 +3707,7 @@
               startTime: '10:45',
               durationHours: 2,
               driveFromPrev: 'Next to the station',
-              address: 'Gombak, 68100 Batu Caves, Selangor',
+              address: 'Gombak, 68100 Batu Caves, Selangor', lat: 3.2379, lng: 101.6840,
               description: 'A limestone hill with a Hindu temple cave reached by a long staircase.',
               entryFee: 'Free; some cave tours are extra',
               rating: 4.5,
@@ -3671,7 +3723,7 @@
               startTime: '13:30',
               durationHours: 1,
               driveFromPrev: 'About 40 min by train',
-              address: 'Jalan Tun Sambanthan, Brickfields, Kuala Lumpur',
+              address: 'Jalan Tun Sambanthan, Brickfields, Kuala Lumpur', lat: 3.1300, lng: 101.6855,
               description: 'South Indian rice served on a banana leaf with curries and sides.',
               entryFee: '',
               rating: 0,
@@ -3687,7 +3739,7 @@
               startTime: '15:30',
               durationHours: 1.5,
               driveFromPrev: 'About 20 min by e-hailing',
-              address: 'Jalan Puncak, Off Jalan P. Ramlee, 50250 Kuala Lumpur',
+              address: 'Jalan Puncak, Off Jalan P. Ramlee, 50250 Kuala Lumpur', lat: 3.1528, lng: 101.7038,
               description: 'A telecommunications tower with an observation deck over the city.',
               entryFee: '',
               rating: 4.1,
@@ -3766,6 +3818,12 @@
       return Math.min(hi, Math.max(lo, n));
     }
 
+    // A coordinate inside [lo, hi], or null. Used for stop lat/lng.
+    function aiCoord(v, lo, hi) {
+      const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() ? Number(v) : NaN);
+      return isFinite(n) && n >= lo && n <= hi ? n : null;
+    }
+
     /* ---------- Prompt ---------- */
 
     function aiBuildPrompt(trip, info) {
@@ -3792,11 +3850,12 @@
         'JSON shape:',
         '{"tripTitle":"","weatherSummary":"","weatherEmoji":"","totalDistanceKm":0,"estimatedBudgetTotal":0,' +
           '"days":[{"dayNumber":1,"dayTitle":"","stops":[{"name":"","type":"attraction|meal|rest|transport|hotel",' +
-          '"emoji":"","colorGradient":"","startTime":"HH:MM","durationHours":0,"driveFromPrev":"","address":"",' +
+          '"emoji":"","colorGradient":"","startTime":"HH:MM","durationHours":0,"driveFromPrev":"","address":"","lat":0,"lng":0,' +
           '"description":"","entryFee":"","rating":0,"tags":[],"accessibilityNote":"","tip":""}]}]}',
         'Rules: type must be one of attraction, meal, rest, transport, hotel. startTime is 24-hour HH:MM. ' +
           'durationHours, rating (0 to 5), totalDistanceKm and estimatedBudgetTotal (in RM) are plain numbers. ' +
-          'driveFromPrev is a short text such as "15 min by car" for every stop after the first of each day.'
+          'driveFromPrev is a short text such as "15 min by car" for every stop after the first of each day. ' +
+          'lat and lng are the decimal latitude and longitude of the place (for example 3.1579, 101.7116).'
       ].join('\n');
 
       const user = [
@@ -3869,6 +3928,8 @@
         durationHours: aiClamp(aiNum(r.durationHours), 0, 24),
         driveFromPrev: aiStr(r.driveFromPrev, 120),
         address: aiStr(r.address, 240),
+        lat: aiCoord(r.lat, 0.5, 7.6),     // Malaysia bounding box; anything else is dropped
+        lng: aiCoord(r.lng, 99.5, 119.5),
         description: aiStr(r.description, 600),
         entryFee: aiStr(r.entryFee, 120),
         rating: aiClamp(aiNum(r.rating), 0, 5),
@@ -4316,6 +4377,13 @@ function mapsUrl(name, city) {
 function renderRoadmap(trip) {
   const r = trip.result;
   const container = document.getElementById('roadmap-page-content');
+  // Show the Roadmap page (A's stub used to do this; without it the result rendered on a hidden page).
+  const page = document.getElementById('roadmap-page');
+  if (page && !page.classList.contains('active') && typeof _navigate === 'function') {
+    _navigate('roadmap');
+    window.scrollTo(0, 0);
+  }
+  _rmDestroyMap();
   container.innerHTML = '';
 
   if (!r || !r.days || !r.days.length) {
@@ -4369,6 +4437,13 @@ function renderRoadmap(trip) {
   });
   container.appendChild(tabs);
 
+  // Interactive map of the selected day's stops
+  const mapCard = document.createElement('div'); mapCard.className = 'rm-map-card card';
+  const mapEl = document.createElement('div'); mapEl.className = 'rm-map'; mapEl.setAttribute('role', 'region'); mapEl.setAttribute('aria-label', 'Map of this day\u2019s stops');
+  const mapStatus = document.createElement('div'); mapStatus.className = 'rm-map-status'; mapStatus.setAttribute('aria-live', 'polite');
+  mapCard.appendChild(mapEl); mapCard.appendChild(mapStatus);
+  container.appendChild(mapCard);
+
   // Timeline
   const day = r.days[Math.min(_rmDay, r.days.length - 1)];
   const tl = document.createElement('ul'); tl.className = 'timeline'; tl.setAttribute('aria-label', day.dayTitle || 'Day stops');
@@ -4381,7 +4456,7 @@ function renderRoadmap(trip) {
     const li = document.createElement('li'); li.className = 'timeline-item ' + (st.type || 'attraction');
     const dot = document.createElement('div'); dot.className = 'tl-dot'; dot.textContent = String(i + 1); li.appendChild(dot);
 
-    const card = document.createElement('div'); card.className = 'stop-card';
+    const card = document.createElement('div'); card.className = 'stop-card'; card.id = 'rm-stop-' + i;
     const head = document.createElement('div'); head.className = 'stop-head';
     const block = document.createElement('div'); block.className = 'stop-block';
     block.textContent = (st.emoji || '📍') + ' ' + (st.startTime || '—');
@@ -4408,10 +4483,16 @@ function renderRoadmap(trip) {
     if (st.nearestMosque) { const mq = document.createElement('div'); mq.className = 'stop-mosque'; mq.textContent = '🕌 Nearest mosque/surau: ' + st.nearestMosque; card.appendChild(mq); }
     if (st.tip) { const tp = document.createElement('div'); tp.className = 'stop-note'; tp.textContent = '💡 ' + st.tip; card.appendChild(tp); }
 
+    const mapBtn = document.createElement('button'); mapBtn.type = 'button'; mapBtn.className = 'rm-mapbtn';
+    mapBtn.textContent = '🗺️ Show on map'; mapBtn.setAttribute('aria-label', 'Show ' + (st.name || 'stop') + ' on the map');
+    mapBtn.onclick = () => _rmFocusStop(i);
+    card.appendChild(mapBtn);
+
     const editbtns = document.createElement('div'); editbtns.className = 'stop-editbtns'; card.appendChild(editbtns);
     li.appendChild(card); tl.appendChild(li);
   });
   container.appendChild(tl);
+  _rmBuildMap(mapEl, mapStatus, day.stops || [], r.city || trip.city || '', trip.transport || '');
 
   // Action row
   const actions = document.createElement('div'); actions.className = 'rm-actions';
@@ -4429,6 +4510,199 @@ function renderRoadmap(trip) {
 
   container.appendChild(actions);
 }
+
+/* ---------- Interactive map (Leaflet + OpenStreetMap data) ----------
+   Uses each stop's lat/lng from the AI. Stops without coordinates are looked up with the
+   Photon geocoder (OpenStreetMap data, max 1 request/second, results cached in localStorage). */
+let _rmMap = null;
+let _rmMarkers = [];
+let _rmRun = 0;          // bumps on every re-render so late geocode results are dropped
+let _rmLastGeo = 0;
+const RM_GEOCACHE_KEY = 'routeai.geocache';
+const RM_SKIP_GEOCODE = /^(subuh|zohor|zuhur|asar|maghrib|isyak|isha|back to|return to)\b/i;
+const RM_REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function _rmDestroyMap() {
+  _rmRun++;
+  if (_rmMap) { _rmMap.remove(); _rmMap = null; }
+  _rmMarkers = [];
+}
+
+function _rmGeoCache() {
+  try { return JSON.parse(localStorage.getItem(RM_GEOCACHE_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+
+function _rmGeoSave(key, ll) {
+  const c = _rmGeoCache();
+  c[key] = ll;
+  const keys = Object.keys(c);
+  if (keys.length > 300) delete c[keys[0]];
+  try { localStorage.setItem(RM_GEOCACHE_KEY, JSON.stringify(c)); } catch (_) { /* storage full: skip cache */ }
+}
+
+// Resolves [lat, lng], null (no match, safe to cache) or undefined (network error, do not cache).
+async function _rmGeocode(query) {
+  const key = query.toLowerCase();
+  const cache = _rmGeoCache();
+  if (key in cache) return cache[key];
+  const wait = _rmLastGeo + 1100 - Date.now();
+  if (wait > 0) await new Promise(res => setTimeout(res, wait));
+  _rmLastGeo = Date.now();
+  try {
+    const res = await fetch('https://photon.komoot.io/api/?limit=1&lang=en&bbox=99.5,0.5,119.5,7.6&q=' + encodeURIComponent(query));
+    if (!res.ok) return undefined;
+    const j = await res.json();
+    const c = j && Array.isArray(j.features) && j.features[0] && j.features[0].geometry && j.features[0].geometry.coordinates;
+    const ll = Array.isArray(c) && isFinite(+c[1]) && isFinite(+c[0]) ? [+c[1], +c[0]] : null;
+    _rmGeoSave(key, ll);
+    return ll;
+  } catch (_) { return undefined; }
+}
+
+// Road route through the points, in order. Uses the FOSSGIS OSRM servers (OpenStreetMap data).
+// Walking trips use footpaths; everything else (car, motorcycle, public transport, mixed) uses roads.
+// Resolves an array of [lat, lng], or null if routing failed.
+const _rmRouteCache = {};
+async function _rmRoute(latlngs, transport) {
+  const profile = /walk/i.test(transport) ? 'routed-foot' : 'routed-car';
+  const path = latlngs.map(p => p.lng.toFixed(5) + ',' + p.lat.toFixed(5)).join(';');
+  const key = profile + '|' + path;
+  if (_rmRouteCache[key]) return _rmRouteCache[key];
+  try {
+    const res = await fetch('https://routing.openstreetmap.de/' + profile + '/route/v1/driving/' + path + '?overview=full&geometries=geojson');
+    if (!res.ok) return null;
+    const j = await res.json();
+    const c = j && j.code === 'Ok' && j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
+    if (!Array.isArray(c) || c.length < 2) return null;
+    return (_rmRouteCache[key] = c.map(x => [x[1], x[0]]));
+  } catch (_) { return null; }
+}
+
+function _rmPopup(st, i, city) {
+  const d = document.createElement('div'); d.className = 'rm-popup';
+  const b = document.createElement('b'); b.textContent = (i + 1) + '. ' + (st.name || 'Stop'); d.appendChild(b);
+  const meta = [st.startTime, st.durationHours ? st.durationHours + 'h' : '', st.entryFee].filter(Boolean).join(' · ');
+  if (meta) { const m = document.createElement('div'); m.textContent = meta; d.appendChild(m); }
+  const a = document.createElement('a'); a.href = mapsUrl(st.name || '', city); a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = 'Open in Google Maps'; d.appendChild(a);
+  return d;
+}
+
+function _rmHighlightCard(i) {
+  _rmMarkers.forEach((m, j) => { const el = m && m.getElement(); if (el) el.classList.toggle('active', j === i); });
+  const card = document.getElementById('rm-stop-' + i);
+  if (!card) return;
+  card.classList.add('rm-highlight');
+  card.scrollIntoView({ behavior: RM_REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+  setTimeout(() => card.classList.remove('rm-highlight'), 2000);
+}
+
+function _rmFocusStop(i) {
+  const m = _rmMarkers[i];
+  const mapEl = document.querySelector('.rm-map');
+  if (!_rmMap || !m) {
+    const status = document.querySelector('.rm-map-status');
+    if (status) status.textContent = 'That stop is not on the map yet. Use its Google Maps link instead.';
+    return;
+  }
+  if (mapEl) mapEl.scrollIntoView({ behavior: RM_REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+  _rmMap.setView(m.getLatLng(), Math.max(_rmMap.getZoom(), 15), { animate: !RM_REDUCED_MOTION });
+  m.openPopup();
+  _rmMarkers.forEach((x, j) => { const el = x && x.getElement(); if (el) el.classList.toggle('active', j === i); });
+}
+
+function _rmBuildMap(mapEl, statusEl, stops, city, transport) {
+  if (typeof L === 'undefined') {
+    mapEl.style.display = 'none';
+    statusEl.textContent = 'The map could not load (no internet connection?). The Google Maps links below still work.';
+    return;
+  }
+  const run = _rmRun;
+  const map = L.map(mapEl, { scrollWheelZoom: false });
+  _rmMap = map;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  map.setView([4.2, 102.0], 6); // Malaysia until stops are placed
+  map.on('focus', () => map.scrollWheelZoom.enable());
+  map.on('blur', () => map.scrollWheelZoom.disable());
+  setTimeout(() => { if (run === _rmRun) map.invalidateSize(); }, 0);
+
+  const route = L.polyline([], { color: '#2563eb', weight: 4, opacity: 0.8 });
+  const placed = new Array(stops.length).fill(null);
+
+  const fit = () => {
+    const pts = placed.filter(Boolean).map(m => m.getLatLng());
+    if (pts.length === 1) map.setView(pts[0], 15);
+    else if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [32, 32], maxZoom: 16 });
+  };
+
+  const place = (i, ll) => {
+    if (run !== _rmRun || !ll) return;
+    const st = stops[i];
+    const icon = L.divIcon({
+      className: 'rm-marker ' + (st.type || 'attraction'),
+      html: '<span>' + (i + 1) + '</span>',           // number only; no model text in HTML
+      iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14]
+    });
+    const m = L.marker(ll, { icon, title: (i + 1) + '. ' + (st.name || 'Stop'), alt: st.name || 'Stop', keyboard: true }).addTo(map);
+    m.bindPopup(_rmPopup(st, i, city));
+    m.on('click', () => _rmHighlightCard(i));
+    placed[i] = m; _rmMarkers[i] = m;
+  };
+
+  // Draw the day's route along real roads (or footpaths when walking). No straight-line fallback.
+  const drawRoute = async () => {
+    const pts = placed.filter(Boolean).map(m => m.getLatLng());
+    if (pts.length < 2) return;
+    const coords = await _rmRoute(pts, transport);
+    if (run !== _rmRun) return;
+    if (coords) {
+      route.setLatLngs(coords).addTo(map); route.bringToBack();
+      map.fitBounds(route.getBounds().extend(L.latLngBounds(pts)), { padding: [32, 32], maxZoom: 16 });
+    }
+    else if (!statusEl.textContent) statusEl.textContent = 'The road route could not be loaded right now. The stops are still shown on the map.';
+  };
+
+  const todo = [];
+  stops.forEach((st, i) => {
+    if (typeof st.lat === 'number' && typeof st.lng === 'number' && isFinite(st.lat) && isFinite(st.lng)) place(i, [st.lat, st.lng]);
+    else if (st.name && !RM_SKIP_GEOCODE.test(st.name)) todo.push(i);
+  });
+  fit();
+  if (!todo.length) {
+    if (!placed.some(Boolean)) statusEl.textContent = stops.length ? 'No locations to show for this day.' : '';
+    drawRoute();
+    return;
+  }
+
+  statusEl.textContent = 'Finding ' + todo.length + (todo.length === 1 ? ' place' : ' places') + ' on the map…';
+  (async () => {
+    if (!placed.some(Boolean) && city) {
+      const c = await _rmGeocode(city + ', Malaysia');
+      if (run !== _rmRun) return;
+      if (c) map.setView(c, 12);
+    }
+    let missed = 0;
+    for (const i of todo) {
+      const st = stops[i];
+      let ll = await _rmGeocode(st.name + (city ? ', ' + city : ''));
+      if (!ll && st.address) ll = await _rmGeocode(st.address);
+      if (run !== _rmRun) return;
+      if (ll) { place(i, ll); fit(); } else missed++;
+    }
+    statusEl.textContent = missed
+      ? missed + (missed === 1 ? ' stop' : ' stops') + ' could not be placed on the map. Their Google Maps links still work.'
+      : '';
+    drawRoute();
+  })();
+}
+
+// Leaflet measures its box when created; re-measure when the Roadmap tab is shown again.
+document.addEventListener('click', e => {
+  if (_rmMap && e.target.closest && e.target.closest('[data-page="roadmap"]')) setTimeout(() => _rmMap && _rmMap.invalidateSize(), 50);
+});
 
 function _shareTrip() {
   try {
@@ -4484,6 +4758,11 @@ function _initChat() {
   const form = document.getElementById('chat-form');
   const input = document.getElementById('chat-input');
   const suggests = document.getElementById('chat-suggests');
+  // The chat markup is not in index.html yet; bail out instead of crashing the boot hook.
+  if (!launcher || !panel || !log || !form || !input || !suggests) {
+    console.info('[chat] chat markup missing - chat disabled');
+    return;
+  }
 
   launcher.onclick = () => { panel.classList.add('open'); input.focus(); };
   document.getElementById('chat-close').onclick = () => { panel.classList.remove('open'); launcher.focus(); };
