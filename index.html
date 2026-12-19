@@ -1588,7 +1588,6 @@
        It sets window.ROUTEAI_CONFIG = { apiKey, model }.
        If the file is missing (e.g. a fresh clone), the app still runs
        and will show an error only when the user clicks Generate. -->
-  <script src="config.js" onerror="console.info('[shell] config.js not found — add your key via config.js (see config.example.js)')"></script>
 
   <script>
     /* ============================================================
@@ -2192,10 +2191,14 @@
       // Load key + model from config.js (window.ROUTEAI_CONFIG) first,
       // then fall back to anything already in localStorage.
       const cfg = (typeof window.ROUTEAI_CONFIG !== 'undefined') ? window.ROUTEAI_CONFIG : null;
-      if (cfg && cfg.apiKey && cfg.apiKey !== 'PASTE_YOUR_NEBIUS_API_KEY_HERE') {
+      const cfgHasKey = !!(cfg && cfg.apiKey && cfg.apiKey !== 'PASTE_YOUR_NEBIUS_API_KEY_HERE');
+      if (cfgHasKey) {
         saveSettings(cfg.apiKey, cfg.model || 'openai/gpt-oss-120b');
       } else {
         _loadEnvKeyFile();
+        // No config.js key (e.g. the hosted website): show the settings banner so the user can paste a key.
+        const banner = document.getElementById('settings-banner');
+        if (banner) { banner.style.display = ''; banner.removeAttribute('aria-hidden'); }
       }
       // Sync hidden inputs so the rest of the JS contract stays intact
       const s = getSettings();
@@ -2244,8 +2247,11 @@
       document.getElementById('save-settings-btn').addEventListener('click', () => {
         const key   = document.getElementById('api-key-input').value.trim();
         const model = document.getElementById('model-select').value;
-        saveSettings(key, model);
         const badge = document.getElementById('saved-badge');
+        if (!key) { _showError('[settings] Paste your Nebius API key first, then press Save.'); document.getElementById('api-key-input').focus(); return; }
+        _showError('');
+        saveSettings(key, model);
+        _updateModelBadge(model);
         badge.classList.add('show');
         setTimeout(() => badge.classList.remove('show'), 2500);
       });
@@ -3012,9 +3018,9 @@
       p.id = 'ai-err-text';
 
       const hints = {
-        nokey: 'Choose "Import key from .env file" and pick your key file. Or put the key in config.js (copy config.example.js). You can also use the saved sample.',
+        nokey: 'Paste your Nebius API key in the Settings box at the top of the Plan page and press Save. Or import a .env key file, or use the saved sample.',
         input: 'Go back to the wizard and fill in the destination city and the start and end dates.',
-        auth: 'The saved key was rejected. Import the key file again, or fix the key in config.js and reload.',
+        auth: 'The saved key was rejected. Paste a valid key in the Settings box and press Save, then try again.',
         model: 'Try the fast model, or set a different model in config.js.',
         network: 'You can retry, or use the saved sample, which works offline.',
         timeout: 'Try the fast model, choose fewer days, or use the saved sample.',
@@ -3028,6 +3034,14 @@
       const canFast = canRetry || code === 'model';
       const canSample = code !== 'input';
       const canImport = code === 'nokey' || code === 'auth';
+      if (canImport && document.getElementById('settings-banner') && document.getElementById('settings-banner').style.display !== 'none') {
+        actions.appendChild(aiBtn('Enter API key', () => {
+          aiCloseError();
+          if (typeof _navigate === 'function') _navigate('plan');
+          const box = document.getElementById('api-key-input');
+          if (box) { box.scrollIntoView({ block: 'center' }); box.focus(); }
+        }, true));
+      }
       if (canImport) {
         actions.appendChild(aiBtn('Import key from .env file', () => {
           aiHideError();
@@ -3501,9 +3515,12 @@ document.addEventListener('click', e => {
 function _shareTrip() {
   try {
     const url = location.origin + location.pathname + location.hash;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url);
-      window.prompt('Link copied to clipboard:', url);
+    if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      navigator.share({ title: 'RouteAI trip', url: url }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(url)
+        .then(() => window.alert('Trip link copied to clipboard.'))
+        .catch(() => window.prompt('Copy this link:', url));
     } else {
       window.prompt('Copy this link:', url);
     }
