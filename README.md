@@ -61,11 +61,8 @@ Judges open demo links on their phones. Every screen is designed and tested at 3
 
 1. Download or clone this repository
 2. Open `index.html` in any browser — no server needed
-3. When prompted for an API key, paste the key below:
 
-```
-API_KEY=v1.CmIKHHN0YXRpY2tleS1lMDBjczUxN2RidzgxN2I5ZmsSIXNlcnZpY2VhY2NvdW50LWUwMGM0ODB4cnQ5a2FmZ245ZzILCIehmNkGEOv8i1w6CwiBpLCkBxCAkc9FQAJaA2UwMA.AAAAAAAAAAE7ehXkR7QltuzegAMCoFrgRlCWJppCUkCxoHRcek0mDkxoAgvs2__72M21kdd_MS_EDF_rbC4kxCp-2YRmNOsC
-```
+**No key?** The app includes a frozen sample itinerary that demonstrates the full roadmap experience without any API call.
 
 ---
 
